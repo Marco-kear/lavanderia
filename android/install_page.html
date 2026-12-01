@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lavanderia Tycoon per Android</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<meta property="og:title" content="Lavanderia Tycoon per Android">
+<meta property="og:description" content="Scarica il gioco della lavanderia industriale: ritira, smista, lava, stira, imbusta e consegna.">
+<meta property="og:image" content="https://marco-kear.github.io/lavanderia/icons/icon-512.png">
+<style>
+/* Una colonna stretta come la schermata di un'app, nei colori del gioco: un solo pulsante d'azione verde */
+:root{--bg:#a3d47c;--card:#fff;--ink:#14202c;--dim:#5b6b7c;--green:#1fae57;--blue:#2a6fe0;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 'Baloo 2',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:28px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.w{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.c{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+header{display:flex;gap:14px;align-items:center}
+header img{width:76px;height:76px;border-radius:18px;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.e{font-size:14px;color:var(--dim);font-weight:600}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.f div{background:#f2f5f8;border-radius:12px;padding:6px 4px;text-align:center}
+.f b{display:block;font-size:18px;font-weight:800;white-space:nowrap}
+.f span{font-size:13px;color:var(--dim)}
+.b{display:block;text-align:center;text-decoration:none;background:var(--green);color:#fff;font-weight:800;font-size:21px;border-radius:16px;padding:12px 16px;box-shadow:0 4px 0 #13843f}
+.b:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h2{font-size:20px;margin:0 0 6px;font-weight:800}
+ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+ol li::marker{color:var(--green);font-weight:800}
+.n{font-size:15px;color:var(--dim);margin:0}
+.n a{color:var(--blue);font-weight:600}
+</style></head>
+<body><div class="w">
+<div class="c">
+  <header><img src="../icons/icon-192.png" alt="Icona di Lavanderia Tycoon" width="76" height="76"><div><div class="e">Gioco di lavanderia industriale</div><h1>Lavanderia Tycoon</h1></div></header>
+  <div class="f"><div><b>{{VERSION}}</b><span>versione</span></div><div><b>{{SIZE}} MB</b><span>dimensione</span></div><div><b>7.0+</b><span>Android</span></div></div>
+</div>
+<a class="b" href="Lavanderia.apk" download>Scarica l'app Android</a>
+<div class="c">
+  <h2>Installazione</h2>
+  <ol>
+    <li>Tocca il pulsante: si scarica <strong>Lavanderia.apk</strong>.</li>
+    <li>Apri il file dalla notifica del download (o dall'app <strong>File</strong>, cartella Download).</li>
+    <li>La prima volta consenti l'installazione da questa fonte: <strong>Impostazioni</strong>, poi <strong>Consenti da questa fonte</strong>.</li>
+    <li>Tocca <strong>Installa</strong>. Se Play Protect avvisa di uno sviluppatore sconosciuto, scegli <strong>Installa comunque</strong>.</li>
+    <li>Apri <strong>Lavanderia</strong> dall'elenco delle app: funziona anche senza rete.</li>
+  </ol>
+</div>
+<p class="n">Su iPhone o computer: <a href="../">apri il gioco</a> e aggiungilo alla schermata Home.</p>
+</div></body></html>

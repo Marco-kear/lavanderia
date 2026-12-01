@@ -948,6 +948,8 @@ $('bUp').onclick=()=>{initAudio();modalUpg();};
 $('bMap').onclick=()=>{initAudio();modalMaps();};
 function sndUI(){$('sndW').style.display=S.snd?'':'none';$('sndX').style.display=S.snd?'none':'';}
 $('bSnd').onclick=()=>{initAudio();S.snd=!S.snd;sndUI();save();};
+/* tasto Indietro nell'app Android: chiude la finestra aperta, altrimenti salva ed esce */
+window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){closeModal();return;}save();if(window.AndroidApp)window.AndroidApp.exit();};
 
 /* ---------------- AVVIO ---------------- */
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);ZOOM=clamp(Math.min(W/470,H/(W>H?660:800)),.6,1.5);}

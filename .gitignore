@@ -1,3 +1,8 @@
 __pycache__/
 *.zip
 .DS_Store
+# chiave di firma: non va mai nel repository
+*.p12
+*.jks
+keystore.txt
+password.txt
