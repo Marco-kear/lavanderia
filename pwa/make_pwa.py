@@ -38,7 +38,10 @@ head = '''<link rel="manifest" href="./manifest.webmanifest">
 '''
 tail = '''<div id="iosHint" hidden>Per installare il gioco: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.<button type="button" aria-label="Chiudi" id="iosHintX">×</button></div>
 <script>
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
+  /* arrivata una versione nuova: ricarica una volta da sola (la partita è già salvata) */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload();}});
+  addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 (function(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
   let seen=false;try{seen=localStorage.getItem('lav_ioshint')==='1'}catch(e){}

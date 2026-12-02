@@ -39,7 +39,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd17a;font:16px/1.3 
 #tip i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 #money.bump{animation:bump .22s ease-out}@keyframes bump{40%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){#money.bump{animation:none}}
-#carry{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);padding:3px 10px;font-weight:800;font-size:14px;pointer-events:none}
+#carry{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);padding:3px 11px 5px;font-weight:800;font-size:14px;pointer-events:none;max-width:calc(100% - 20px)}
+#cList div{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;line-height:1.35}
+#cList i{flex:none;width:12px;height:9px;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+#cList .full{color:#e11d48;font-weight:800}
 #toast{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.85);background:#fff;padding:10px 18px;border-radius:18px;font-weight:800;font-size:19px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.15);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:88vw}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #modal{position:fixed;inset:0;background:rgba(12,22,32,.55);display:none;align-items:center;justify-content:center;padding:14px}
@@ -84,7 +87,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd17a;font:16px/1.3 
   </div>
 </div>
 <div class="pill" id="order"><div class="ot">Ordine urgente · <span id="ocl"></span></div><div class="ob"><span id="otx"></span><span id="opr"></span></div><div class="bar"><i id="obar"></i></div></div>
-<div class="pill" id="carry"></div>
+<div class="pill" id="carry"><div id="cTot"></div><div id="cList"></div></div>
 <div id="tip"></div>
 <div id="toast"></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="card" id="mcard"></div></div>
@@ -657,11 +660,22 @@ function computeGuide(){
 }
 
 /* ---------------- HUD ---------------- */
-let lastTip='',lastCol='',lastMon=0;
+let lastTip='',lastCol='',lastMon=0,lastCarry='';
+const STATE_ADJ=[['sporche','sporchi'],['smistate','smistati'],['bagnate','bagnati'],['asciutte','asciutti'],['stirate','stirati'],['imbustate','imbustati']];
+function destName(g){switch(g.s){case 0:return['carrello '+TYPES[g.t].n,'carrello pieno'];case 1:return['lavatrice','lavatrici piene'];case 2:return['essiccatoio','essiccatoi pieni'];
+  case 3:return TYPES[g.t].line==='spugne'?['piegaspugne','piegaspugne pieno']:[LINES[TYPES[g.t].line].n.toLowerCase(),'linea piena'];case 4:return['imbustatrice','imbustatrici piene'];default:return['furgone','spedizione piena'];}}
+function freeFor(it){let r=0;for(const s of G.by[KIND_FOR[it.s]])if(accepts(s,it))r+=Math.max(0,room(s));return r;}
 function hud(){
   $('mon').textContent=fmt(S.money);
   const tot=G.seq.length,b=G.seq.filter(o=>isBuilt(o.id)).length;$('mbar').style.width=(b/tot*100)+'%';
-  $('carry').textContent=`Carico ${G.player.stack.length}/${pcap()}`;
+  {const ps=G.player.stack,gm=new Map();for(const it of ps){const k=it.t+it.s;let g=gm.get(k);if(!g)gm.set(k,g={t:it.t,s:it.s,n:0});g.n++;}
+   const rows=[...gm.values()].sort((a,b)=>b.n-a.n);for(const g of rows)g.free=freeFor(g)>0;
+   const key=ps.length+'/'+pcap()+'|'+rows.map(g=>g.t+g.s+':'+g.n+(g.free?'':'!')).join(',');
+   if(key!==lastCarry){lastCarry=key;$('cTot').textContent=`Carico ${ps.length}/${pcap()}`;const L=$('cList');L.textContent='';
+     for(const g of rows.slice(0,4)){const d=document.createElement('div'),i=document.createElement('i');i.style.background=icol(g.t,g.s).top;d.append(i);
+       const m=g.t==='tovaglioli',w=document.createElement('span');w.textContent=`${g.n} ${TYPES[g.t].n} ${STATE_ADJ[g.s][m?1:0]} → `;d.append(w);
+       const dst=document.createElement('span'),dn=destName(g);dst.textContent=g.free?dn[0]:dn[1];if(!g.free)dst.className='full';d.append(dst);L.append(d);}
+     if(rows.length>4){const d=document.createElement('div');d.textContent='e altri '+rows.slice(4).reduce((a,g)=>a+g.n,0);L.append(d);}}}
   const aff=UPG.some(u=>(!u.need||u.need())&&lv(u.k)<u.max&&S.money>=upCost(u,lv(u.k)));$('upDot').classList.toggle('on',aff);
   $('mapDot').classList.toggle('on',S.maxMap>G.mi&&!(S.maps[S.maxMap]&&S.maps[S.maxMap].visited));
   if(G.tip!==lastTip||G.tipCol!==lastCol){const el=$('tip');el.textContent=G.tip;if(G.tip&&G.tipCol){const i=document.createElement('i');i.style.background=G.tipCol;el.prepend(i);}lastTip=G.tip;lastCol=G.tipCol;}
@@ -683,6 +697,7 @@ function paintItem(g,x,y,sw,sd,st,t,s,Z){
   g.fillStyle=C.top;rrc(g,x,y,sw,sd,2*Z);g.fill();
   g.fillStyle='rgba(255,255,255,.3)';g.fillRect(x+1.5*Z,y+.6*Z,sw-3*Z,Math.max(1,.9*Z));
   g.fillStyle='rgba(0,0,0,.13)';g.fillRect(x+Z,y+sd-.7*Z,sw-2*Z,Math.max(1,.8*Z));
+  if(s===1){g.fillStyle='#ffffff';rrc(g,x+sw*.06,y+sd*.12,Math.max(3*Z,sw*.2),sd*.5,Z);g.fill();g.fillStyle=T.c;g.fillRect(x+sw*.06+Z,y+sd*.24,Math.max(3*Z,sw*.2)-2*Z,Math.max(1,sd*.12));}
   if(s<=1){g.fillStyle='rgba(92,60,28,.55)';g.beginPath();g.ellipse(x+sw*.28,y+sd*.45,2.4*Z,1.5*Z,0,0,7);g.ellipse(x+sw*.7,y+sd*.62,1.8*Z,1.1*Z,0,0,7);g.fill();
     g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=.8*Z;g.beginPath();g.moveTo(x+sw*.14,y+sd*.78);g.lineTo(x+sw*.52,y+sd*.24);g.stroke();}
   else if(s===2){g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(x+sw*.25,y+sd*.42,1.1*Z,0,7);g.arc(x+sw*.62,y+sd*.58,.9*Z,0,7);g.fill();
@@ -974,7 +989,7 @@ function modalIntro(){
   openModal(`<h2>Lavanderia Tycoon</h2><p class="sub">I furgoni ritirano la biancheria sporca da hotel e ristoranti. Tu la fai girare in lavanderia fino alla consegna.</p>
   <ol class="steps">
    <li><b>1</b>Ritira lo sporco al ricevimento</li>
-   <li><b>2</b>Smista nei carrelli per tipologia</li>
+   <li><b>2</b>Smista nei carrelli per tipologia: i capi smistati hanno un cartellino bianco</li>
    <li><b>3</b>Lava in lavatrice, poi asciuga nell'essiccatoio</li>
    <li><b>4</b>Stira sulla linea giusta: pezzi grandi, piegaspugne o pezzi piccoli</li>
    <li><b>5</b>Imbusta e carica sul furgone in spedizione</li>
