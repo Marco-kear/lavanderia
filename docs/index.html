@@ -238,6 +238,8 @@ function mkStation(id){
   let st;
   if(id==='dockIn'){const z=R({x:70,y:298,w:170,d:84});st={id,k:'dockIn',zo:z,out:[],pOut:{x:z.x+8,y:z.y+6,w:z.w-16,d:40}};}
   else if(id==='dockOut'){const z=R({x:590,y:298,w:160,d:84});st={id,k:'dockOut',zi:z,inQ:[],pIn:{x:z.x+10,y:z.y+8,w:z.w-20,d:38}};}
+  else if(id==='store'){const a=R({x:393,y:614,w:70,d:88}),arr=[],pile={x:a.x+4,y:a.y+2,w:a.w-8,d:32};
+    st={id,k:'store',area:a,zi:R({x:393,y:652,w:34,d:48}),zo:R({x:429,y:652,w:34,d:48}),out:arr,inQ:arr,pOut:pile,pIn:pile};}
   else if(id.startsWith('bin_')){const t=id.slice(4),i=TK.indexOf(t);const f=R({x:64+i*66,y:440,w:56,d:40}),z=R({x:64+i*66,y:486,w:56,d:40});
     st={id,k:'bin',t,foot:f,h:26,zi:z,zo:z,out:[],pOut:{x:f.x+6,y:f.y+5,w:f.w-12,d:f.d-10,z0:3}};}
   else if(id.startsWith('washer_')||id.startsWith('dryer_')){const[k,s]=id.split('_'),i=+s,y0=k==='washer'?590:770;
@@ -262,7 +264,7 @@ function addEntity(id,born){
   if(e&&born)e.born=now;
 }
 function pop(born,px,py,fn){const k=born?(now-born)/.5:1;if(k>=1){fn();return;}const q=Math.max(0,k)-1,e=Math.max(.01,1+2.70158*q*q*q+1.70158*q*q);const[a,b]=P(px,py,0);ctx.save();ctx.translate(a,b);ctx.scale(e,e);ctx.translate(-a,-b);fn();ctx.restore();}
-function indexKinds(){G.by={dockIn:[],bin:[],washer:[],dryer:[],line:[],packer:[],dockOut:[]};for(const s of G.stations)G.by[s.k].push(s);}
+function indexKinds(){G.by={dockIn:[],bin:[],washer:[],dryer:[],line:[],packer:[],dockOut:[],store:[]};for(const s of G.stations)G.by[s.k].push(s);}
 
 /* sequenza sblocchi per mappa */
 function seqFor(mi){
@@ -334,7 +336,7 @@ function buildWorld(mi){
   for(const d of ds){G.walls.push({x,y:LY.top,w:d[0]-x,d:LY.wt});x=d[1];}
   G.walls.push({x,y:LY.top,w:LY.wr-x,d:LY.wt});
   G.walls.push({x:LY.wl,y:LY.top,w:LY.wt,d:LY.bot-LY.top+LY.wt},{x:LY.wr-LY.wt,y:LY.top,w:LY.wt,d:LY.bot-LY.top+LY.wt},{x:LY.wl,y:LY.bot,w:LY.wr-LY.wl,d:LY.wt});
-  G.stations.push(mkStation('dockIn'),mkStation('dockOut'));
+  G.stations.push(mkStation('dockIn'),mkStation('dockOut'),mkStation('store'));
   G.cash={zone:R({x:468,y:306,w:96,d:62}),amt:0};
   for(const id of PRE)addEntity(id);
   for(const id of G.seq.map(o=>o.id))if(G.MS.built[id])addEntity(id);
@@ -384,14 +386,16 @@ function room(st){switch(st.k){
   case 'washer':return wBatch()*2-st.inQ.length;
   case 'dryer':return dBatch()*2-st.inQ.length;
   case 'line':case 'packer':return 24-st.inQ.length;
-  case 'dockOut':return 40-st.inQ.length;}return 0;}
+  case 'dockOut':return 40-st.inQ.length;
+  case 'store':return 60-st.out.length;}return 0;}
 function accepts(st,it){switch(st.k){
   case 'bin':return it.s===0&&it.t===st.t;
   case 'washer':return it.s===1;
   case 'dryer':return it.s===2;
   case 'line':return it.s===3&&LINES[st.key].types.includes(it.t);
   case 'packer':return it.s===4;
-  case 'dockOut':return it.s===5;}return false;}
+  case 'dockOut':return it.s===5;
+  case 'store':return true;}return false;}
 function put(st,it,from){it.a=from?{x:from.x,y:from.y,z:from.z,t0:now}:null;
   if(st.k==='bin'){it.s=1;st.out.push(it);}else{st.inQ.push(it);st.lastIn=now;}}
 const outPile=st=>st.pOut;
@@ -425,6 +429,10 @@ function dropInto(c,st){if(room(st)<=0)return false;
   for(let i=c.stack.length-1;i>=0;i--){const it=c.stack[i];if(accepts(st,it)){const f=stackPos(c,i);c.stack.splice(i,1);put(st,it,f);return true;}}return false;}
 function pickFrom(c,st,cap){if(c.stack.length>=cap||!st.out.length)return false;
   const i=st.out.length-1,f=pileSlot(outPile(st),i),it=st.out.pop();it.a={x:f.x,y:f.y,z:f.z,t0:now};c.stack.push(it);return true;}
+function wantPick(c,it){const sinks=G.by[KIND_FOR[it.s]].filter(s=>accepts(s,it));let r=0;for(const s of sinks)r+=Math.max(0,room(s));if(r<=0)return false;
+  let used=0;for(const x of c.stack)if(sinks.some(s=>accepts(s,x)))used++;return used<r+4;}  /* +4: intanto le macchine lavorano e si liberano */
+function usefulIdx(c,st){const a=st.out;for(let i=a.length-1;i>=Math.max(0,a.length-24);i--)if(wantPick(c,a[i]))return i;return -1;}
+function pickAt(c,st,i){const f=pileSlot(outPile(st),i),it=st.out.splice(i,1)[0];it.a={x:f.x,y:f.y,z:f.z,t0:now};c.stack.push(it);}
 function sinkFor(it,kind){for(const s of G.by[kind])if(accepts(s,it)&&room(s)>0)return s;return null;}
 
 /* ---------------- ADDETTI ---------------- */
@@ -585,10 +593,14 @@ function update(dt){
   }
   // trasferimenti giocatore
   p.xt-=dt;
+  const sto=G.by.store[0],onSto=sto&&(inR(p.x,p.y,sto.zi,1)||inR(p.x,p.y,sto.zo,1));p.stoT=onSto?(p.stoT||0)+dt:0;
   if(p.xt<=0){let done=false;
-    for(const st of G.stations){if(st.zi&&inR(p.x,p.y,st.zi,3)&&dropInto(p,st)){p.xt=.055;done=true;snd('drop');break;}}
-    if(!done)for(const st of G.stations){if(st.zo&&inR(p.x,p.y,st.zo,3)&&pickFrom(p,st,pcap())){p.xt=.055;done=true;snd('pick');break;}}
-    if(!done)for(const st of G.stations){if(st.zi&&inR(p.x,p.y,st.zi,3)&&room(st)<=0&&p.stack.some(it=>accepts(st,it))){const c=ctr(st.zi);say(c.x,c.y,'Pieno: aspetta un attimo','#ff5a5f');break;}}
+    for(const st of G.stations){if(!st.zi||!inR(p.x,p.y,st.zi,3))continue;if(st.k==='store'&&p.stoT<.35)continue;if(dropInto(p,st)){p.xt=.055;done=true;snd('drop');break;}}
+    if(!done)for(const st of G.stations){if(!st.zo||!inR(p.x,p.y,st.zo,3)||!st.out.length||p.stack.length>=pcap())continue;
+      if(st.k==='store'){if(p.stoT<.35)continue;pickAt(p,st,st.out.length-1);}
+      else{const i=usefulIdx(p,st);if(i<0){const c=ctr(st.zo);say(c.x,c.y,'Niente posto libero per questi capi','#64748b');continue;}pickAt(p,st,i);}
+      p.xt=.055;done=true;snd('pick');break;}
+    if(!done)for(const st of G.stations){if(st.zi&&st.k!=='store'&&inR(p.x,p.y,st.zi,3)&&room(st)<=0&&p.stack.some(it=>accepts(st,it))){const c=ctr(st.zi);say(c.x,c.y,G.stuck?'Pieno: posa nel deposito':'Pieno: aspetta un attimo','#ff5a5f');break;}}
   }
   // cassa
   p.ct-=dt;
@@ -629,25 +641,27 @@ function update(dt){
 
 /* ---------------- GUIDA ---------------- */
 const TIPS_S=['Smista nel carrello giusto','Carica in lavatrice',"Metti nell'essiccatoio",'Stira sulla linea giusta',"Imbusta nell'imbustatrice",'Carica sul furgone in spedizione'];
-const TIPS_SRC={dockIn:'Ritira la biancheria sporca al ricevimento',bin:'Prendi i capi smistati dal carrello',washer:'Svuota la lavatrice',dryer:"Svuota l'essiccatoio",line:'Prendi i capi stirati',packer:'Prendi i pacchi pronti'};
+const TIPS_SRC={dockIn:'Ritira la biancheria sporca al ricevimento',bin:'Prendi i capi smistati dal carrello',washer:'Svuota la lavatrice',dryer:"Svuota l'essiccatoio",line:'Prendi i capi stirati',packer:'Prendi i pacchi pronti',store:'Riprendi la roba dal deposito'};
 const KIND_FOR=['bin','washer','dryer','line','packer','dockOut'];
 function computeGuide(){
-  const p=G.player;let tgt=null,tip='',col=null;const d=r=>{const c=ctr(r);return Math.hypot(c.x-p.x,c.y-p.y);};
+  G.stuck=false;const p=G.player;let tgt=null,tip='',col=null;const d=r=>{const c=ctr(r);return Math.hypot(c.x-p.x,c.y-p.y);};
   const unit=8*G.M.mult;
   for(const st of G.stations){
-    if(st.zi&&inR(p.x,p.y,st.zi,3)&&room(st)>0&&p.stack.some(it=>accepts(st,it))){G.guide=st.zi;G.tip=G.tip||'';return;}
-    if(st.zo&&inR(p.x,p.y,st.zo,3)&&p.stack.length<pcap()&&st.out.length&&sinkFor(st.out[st.out.length-1],KIND_FOR[st.out[st.out.length-1].s])){G.guide=st.zo;return;}
+    if(st.zi&&st.k!=='store'&&inR(p.x,p.y,st.zi,3)&&room(st)>0&&p.stack.some(it=>accepts(st,it))){G.guide=st.zi;G.tip=G.tip||'';return;}
+    if(st.k==='store'&&inR(p.x,p.y,st.zi,3)&&p.stack.length&&room(st)>0&&G.guide===st.zi){G.stuck=true;return;}
+    if(st.zo&&st.k!=='store'&&inR(p.x,p.y,st.zo,3)&&p.stack.length<pcap()&&st.out.length&&usefulIdx(p,st)>=0){G.guide=st.zo;return;}
   }
   if(G.cash.amt>=unit){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
   if(!tgt){let best=null,bd=1e9;for(const pd of G.pads){if(S.money>=pd.cost-(G.MS.paid[pd.id]||0)){const dd=d(pd.rect);if(dd<bd){bd=dd;best=pd;}}}
     if(best){tgt=best.rect;tip='Sblocca: '+best.n;col='#1fae57';}}
   if(!tgt&&p.stack.length){let best=null,bd=1e9,bs=null;
     for(const it of p.stack){for(const s of G.by[KIND_FOR[it.s]]){if(accepts(s,it)&&room(s)>0){const dd=d(s.zi);if(dd<bd){bd=dd;best=s;bs=it;}}}}
-    if(best){col=TYPES[bs.t].c;tgt=best.zi;tip=bs.s===0?'Smista '+TYPES[bs.t].n+' nel suo carrello':bs.s===3?'Stira '+TYPES[bs.t].n+': '+LINES[TYPES[bs.t].line].n:TIPS_S[bs.s];}}
+    if(best){col=TYPES[bs.t].c;tgt=best.zi;tip=bs.s===0?'Smista '+TYPES[bs.t].n+' nel suo carrello':bs.s===3?'Stira '+TYPES[bs.t].n+': '+LINES[TYPES[bs.t].line].n:TIPS_S[bs.s];}
+    else{const sto=G.by.store[0];G.stuck=true;if(sto&&room(sto)>0){tgt=sto.zi;tip='Macchine piene: posa la roba nel deposito';col='#64748b';}}}
   if(!tgt&&p.stack.length<pcap()){
-    for(const k of ['packer','line','dryer','washer','bin','dockIn']){let found=null;
-      for(const s of G.by[k]){if(!s.out.length)continue;const it=s.out[s.out.length-1];if(sinkFor(it,KIND_FOR[it.s])){found=s;break;}}
-      if(found){tgt=found.zo;tip=TIPS_SRC[k];col=TYPES[found.out[found.out.length-1].t].c;break;}}}
+    for(const k of ['packer','line','dryer','washer','bin','store','dockIn']){let found=null;
+      let fi=-1;for(const s of G.by[k]){if(!s.out.length)continue;const i=k==='store'?(wantPick(p,s.out[s.out.length-1])?s.out.length-1:-1):usefulIdx(p,s);if(i>=0){found=s;fi=i;break;}}
+      if(found){tgt=found.zo;tip=TIPS_SRC[k];col=TYPES[found.out[fi].t].c;break;}}}
   if(!tgt&&G.cash.amt>0){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
   G.guide=tgt;G.tip=tip;G.tipCol=col;
 }
@@ -780,6 +794,12 @@ function drawZone(z,kind,col){
   else{ctx.moveTo(cx-s*2.2,cy-s*.4);ctx.lineTo(cx-s*1.2,cy+s*.5);ctx.lineTo(cx-s*.2,cy-s*.4);ctx.moveTo(cx+s*.2,cy+s*.5);ctx.lineTo(cx+s*1.2,cy-s*.4);ctx.lineTo(cx+s*2.2,cy+s*.5);}
   ctx.stroke();
 }
+function drawStoreFloor(st){const a=st.area,pl=st.pOut,[x0,y0]=P(a.x,a.y,0),[,y1]=P(a.x,a.y+a.d,0);
+  ctx.fillStyle='rgba(100,116,139,.16)';rr(x0,y0,a.w*ZOOM,y1-y0,7*ZOOM);ctx.fill();ctx.strokeStyle='rgba(100,116,139,.55)';ctx.lineWidth=1.5*ZOOM;ctx.setLineDash([5*ZOOM,4*ZOOM]);ctx.stroke();ctx.setLineDash([]);
+  const[px,py]=P(pl.x,pl.y,0),[,py2]=P(pl.x,pl.y+pl.d,0);ctx.fillStyle='#c79a63';ctx.fillRect(px,py,pl.w*ZOOM,py2-py);ctx.fillStyle='#a87c48';for(let k=0;k<4;k++)ctx.fillRect(px,py+(py2-py)*(k/3)-ZOOM,pl.w*ZOOM,2*ZOOM);
+  drawZone(st.zi,'in');drawZone(st.zo,'out');const fs=Math.max(7,7*ZOOM);
+  for(const[z,t,c]of[[st.zi,'POSA','#ffffff'],[st.zo,'RIPRENDI','#2a3644']]){const[a2,b2]=P(z.x+z.w/2,z.y+z.d*.3,0);txt(t,a2,b2,fs,c,null);}
+  if(!st.out.length){const[a2,b2]=P(pl.x+pl.w/2,pl.y+pl.d/2,0);txt('DEPOSITO',a2,b2,fs,'rgba(255,255,255,.85)',null);}}
 function glowZone(z){const[x0,y0]=P(z.x+1,z.y+1,0),[,y1]=P(z.x,z.y+z.d-1,0),w=(z.w-2)*ZOOM,h=y1-y0,pu=Math.sin(now*7)*.5+.5;
   rr(x0,y0,w,h,7*ZOOM);ctx.fillStyle=`rgba(37,211,102,${.14+pu*.16})`;ctx.fill();ctx.strokeStyle='#25d366';ctx.lineWidth=(2.2+pu*1.4)*ZOOM;ctx.stroke();}
 function hazard(z,label){const[x0,y0]=P(z.x,z.y,0),[,y1]=P(z.x,z.y+z.d,0),w=z.w*ZOOM,h=y1-y0;
@@ -892,8 +912,9 @@ function render(){
   const PS=G.player.stack;
   for(const st of G.stations){
     if(st.k==='bin')drawZone(st.zi,'both',TYPES[st.t].c+'cc');
+    else if(st.k==='store')drawStoreFloor(st);
     else if(st.zi&&st.zo){drawZone(st.zi,'in');drawZone(st.zo,'out');}
-    if(st.zi&&PS.length&&room(st)>0&&PS.some(it=>accepts(st,it)))glowZone(st.zi);
+    if(st.zi&&PS.length&&room(st)>0&&(st.k!=='store'||G.stuck)&&PS.some(it=>accepts(st,it)))glowZone(st.zi);
   }
   for(const w of G.workers){const[a,b]=P(w.home.x,w.home.y,0);ctx.fillStyle=JOBS[w.job].c+'2e';ctx.beginPath();ctx.ellipse(a,b,15*ZOOM,7*ZOOM,0,0,7);ctx.fill();}
   for(const pd of G.pads)drawPad(pd);
@@ -907,7 +928,8 @@ function render(){
       case 'line':add(f.y+f.d,()=>pop(st.born,f.x+f.w/2,f.y+f.d,()=>drawLine(st)));break;
       case 'packer':add(f.y+f.d,()=>pop(st.born,f.x+f.w/2,f.y+f.d,()=>drawPacker(st)));break;
       case 'dockIn':add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));break;
-      case 'dockOut':add(st.pIn.y+st.pIn.d,()=>drawPile(st.inQ,st.pIn));break;}
+      case 'dockOut':add(st.pIn.y+st.pIn.d,()=>drawPile(st.inQ,st.pIn));break;
+      case 'store':add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));continue;}
     if(st.pIn&&st.inQ&&st.k!=='dockOut')add(st.pIn.y+st.pIn.d,()=>drawPile(st.inQ,st.pIn));
     if(st.pOut&&st.k!=='bin'&&st.k!=='dockIn')add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));
   }
@@ -929,6 +951,7 @@ function render(){
       if(st.ph==='run'){ctx.strokeStyle='#1fae57';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(a,b,7,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(st.t/st.dur,0,1));ctx.stroke();}
       else txt(''+st.inQ.length,a,b+.5,10,'#1d2a38',null);}
   }
+  {const sto=G.by.store[0],a0=sto.area,[a,b]=P(a0.x+a0.w/2,a0.y,46+Math.min(60,sto.out.length*1.6));ctx.font=`800 ${lf}px ${FONT}`;const tw=ctx.measureText('Deposito').width+16;ctx.fillStyle='#64748b';rr(a-tw/2,b-lf*.78,tw,lf*1.56,lf*.78);ctx.fill();txt('Deposito',a,b,lf,'#fff',null);}
   for(const c of G.clients){const[a,b]=P(c.cx,c.b.y+c.b.d+10,0);ctx.font=`800 ${lf}px ${FONT}`;const tw=ctx.measureText(c.name).width+14;ctx.fillStyle='rgba(255,255,255,.92)';rr(a-tw/2,b-lf*.75,tw,lf*1.5,lf*.7);ctx.fill();txt(c.name,a,b,lf,'#1d2a38',null);}
   // testi fluttuanti
   for(const f of G.floats){const k=(now-f.t0)/1.3,[a,b]=P(f.x,f.y,f.z+k*50);ctx.globalAlpha=1-k*k;txt(f.s,a,b,16,f.col,'rgba(10,40,20,.8)');ctx.globalAlpha=1;}
@@ -965,7 +988,8 @@ function modalIntro(){
    <li><b>3</b>Lava in lavatrice, poi asciuga nell'essiccatoio</li>
    <li><b>4</b>Stira sulla linea giusta: pezzi grandi, piegaspugne o pezzi piccoli</li>
    <li><b>5</b>Imbusta e carica sul furgone in spedizione</li>
-   <li><b>6</b>Raccogli i soldi alla cassa e sblocca macchinari, addetti, clienti e nuove sedi</li></ol>
+   <li><b>6</b>Raccogli i soldi alla cassa e sblocca macchinari, addetti, clienti e nuove sedi</li>
+   <li><b>?</b>Mani piene e macchine piene? Fermati sul <b style="display:inline;background:none;color:inherit;width:auto;height:auto">deposito</b> al centro: POSA per lasciare la roba, RIPRENDI per prenderla dopo</li></ol>
   <div class="chips">${chipList()}</div>
   <p class="sub">Trascina il dito sullo schermo per muoverti (o WASD e frecce). Fermati sulle piazzole tratteggiate per pagare.</p>
   <button class="btn wide" id="go" data-nodismiss>Inizia il turno</button>`);
