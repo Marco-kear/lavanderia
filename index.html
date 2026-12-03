@@ -29,7 +29,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd17a;font:16px/1.3 
 .ib:focus-visible,.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .dot{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#ff4d4d;border:2px solid #fff;display:none}
 .dot.on{display:block}
-#order{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 62px);width:min(270px,calc(100% - 20px));padding:4px 12px 8px;pointer-events:none;display:none}
+#side{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 62px);width:min(270px,calc(100% - 20px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#quest{padding:4px 12px 7px;cursor:pointer;transition:background .2s,transform .15s}
+#quest .qt{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:13.5px;white-space:nowrap}
+#quest .qt span:first-child{overflow:hidden;text-overflow:ellipsis}
+#quest .qt span:last-child{color:#137a3c}
+#quest .bar i{background:linear-gradient(90deg,#60a5fa,#2a6fe0)}
+#quest.done{background:#22c063;color:#fff;animation:qpulse 1s ease-in-out infinite}
+#quest.done .qt span:last-child{color:#fff}#quest.done .bar{display:none}
+@keyframes qpulse{50%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){#quest.done{animation:none}}
+#order{padding:4px 12px 8px;display:none}
 #order.on{display:block}
 #order .ot{font-size:13px;font-weight:600;color:#c2410c}
 #order .ot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#order .ob{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;white-space:nowrap}#order .ob span:last-child{color:#137a3c}
@@ -86,7 +96,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd17a;font:16px/1.3 
     <button class="pill ib" id="bSnd" aria-label="Audio"><svg id="sndIc" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndW" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndX" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
   </div>
 </div>
-<div class="pill" id="order"><div class="ot">Ordine urgente · <span id="ocl"></span></div><div class="ob"><span id="otx"></span><span id="opr"></span></div><div class="bar"><i id="obar"></i></div></div>
+<div id="side"><div class="pill" id="quest" role="button" tabindex="0" aria-label="Missione"><div class="qt"><span id="qtl"></span><span id="qrw"></span></div><div class="bar"><i id="qbar"></i></div></div>
+<div class="pill" id="order"><div class="ot">Ordine urgente · <span id="ocl"></span></div><div class="ob"><span id="otx"></span><span id="opr"></span></div><div class="bar"><i id="obar"></i></div></div></div>
 <div class="pill" id="carry"><div id="cTot"></div><div id="cList"></div></div>
 <div id="tip"></div>
 <div id="toast"></div>
@@ -196,7 +207,7 @@ function shadow(x,y,w,d,a=.13){const[x0,y0]=P(x+2,y+3,0),[,y1]=P(x,y+d+7,0);ctx.
 const SKEY='lavanderia_tycoon_v1';
 let S;
 function loadSave(){try{const r=localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&o.maps)return o;}}catch(e){}return{money:0,cur:0,maxMap:0,maps:{},snd:true,intro:false};}
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+function save(){S.seen=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
 function mapSave(i){return S.maps[i]||(S.maps[i]={built:{},paid:{},U:{},first:true});}
 
 /* ---------------- STATO DI GIOCO ---------------- */
@@ -390,7 +401,7 @@ function accepts(st,it){switch(st.k){
   case 'dockOut':return it.s===5;
   case 'store':return true;}return false;}
 function put(st,it,from){it.a=from?{x:from.x,y:from.y,z:from.z,t0:now}:null;
-  if(st.k==='bin'){it.s=1;st.out.push(it);}else{st.inQ.push(it);st.lastIn=now;}}
+  if(st.k==='bin'){it.s=1;st.out.push(it);questHit('sort',1,it.t);}else{st.inQ.push(it);st.lastIn=now;}}
 const outPile=st=>st.pOut;
 function pileLayout(r){const cols=Math.max(1,Math.round(r.w/22)),rows=Math.max(1,Math.floor(r.d/14));return{cols,rows,C:cols*rows};}
 function pileSlot(r,i){const L=pileLayout(r);const c=i%L.C,lv=Math.floor(i/L.C),col=c%L.cols,row=Math.floor(c/L.cols);
@@ -407,12 +418,12 @@ function updMachine(st,dt,batch,cycle,next,outMax){
     }
   }else if(st.ph==='run'){st.t+=dt;if(st.t>=st.dur){st.ph='unload';st.ut=0;}}
   else if(st.ph==='unload'){st.ut-=dt;
-    if(st.ut<=0&&st.drum.length&&st.out.length<outMax){const it=st.drum.pop();it.s=next;it.a={x:st.foot.x+st.foot.w/2,y:st.foot.y+st.foot.d,z:24,t0:now};st.out.push(it);st.ut=.07;}
+    if(st.ut<=0&&st.drum.length&&st.out.length<outMax){const it=st.drum.pop();it.s=next;it.a={x:st.foot.x+st.foot.w/2,y:st.foot.y+st.foot.d,z:24,t0:now};st.out.push(it);st.ut=.07;if(next===2)questHit('wash',1,it.t);}
     if(!st.drum.length)st.ph='idle';}
 }
 function updBelt(st,dt,travel,spacing,next){
   for(let i=0;i<st.belt.length;i++){const b=st.belt[i];const lim=i===0?1:st.belt[i-1].p-spacing;b.p=Math.min(lim,b.p+dt/travel);}
-  if(st.belt.length&&st.belt[0].p>=1&&st.out.length<30){const b=st.belt.shift();b.it.s=next;b.it.a={x:st.b1.x,y:st.b1.y,z:st.k==='line'?st.h:st.h,t0:now};st.out.push(b.it);}
+  if(st.belt.length&&st.belt[0].p>=1&&st.out.length<30){const b=st.belt.shift();b.it.s=next;b.it.a={x:st.b1.x,y:st.b1.y,z:st.h,t0:now};st.out.push(b.it);if(next===4)questHit('iron',1,b.it.t);}
   if(st.inQ.length&&(!st.belt.length||st.belt[st.belt.length-1].p>=spacing))st.belt.push({it:st.inQ.pop(),p:0});
   st.running=st.belt.length>0;
 }
@@ -496,13 +507,45 @@ function updVanOut(dt){
 }
 function depart(){
   const v=G.vanOut;let pay=0;for(const it of v.cargo)pay+=itemVal(it.t);
-  G.cash.amt+=pay;const c=ctr(G.cash.zone);
+  G.cash.amt+=pay;earn(pay);const c=ctr(G.cash.zone);
   G.floats.push({x:c.x,y:c.y,z:30,s:'+'+fmt(pay)+' €',t0:now,col:'#7dffb0'});
   v.cargo=[];const cl=G.clients[Math.floor(Math.random()*G.clients.length)];
   v.path=[{x:G.doorOutX,y:LY.laneOut},{x:cl?cl.cx:-200,y:LY.laneOut}];v.st='out';v.rev=false;snd('cash');
 }
-function onLoaded(it){const o=G.order;if(!o||it.t!==o.t)return;o.got++;
-  if(o.got>=o.need){G.cash.amt+=o.reward;toast('Ordine completato! +'+fmt(o.reward)+' €');confetti(60);snd('unlock');G.order=null;G.orderCD=50;}}
+function onLoaded(it){questHit('deliver',1,it.t);const o=G.order;if(!o||it.t!==o.t)return;o.got++;
+  if(o.got>=o.need){G.cash.amt+=o.reward;earn(o.reward);questHit('order');toast('Ordine completato! +'+fmt(o.reward)+' €');confetti(60);snd('unlock');G.order=null;G.orderCD=50;}}
+
+/* ---------------- GUADAGNI E MISSIONI ---------------- */
+function earn(v){G.earnAcc=(G.earnAcc||0)+v;questHit('earn',v);}
+function rateTick(dt){G.rateT=(G.rateT||0)+dt;if(G.rateT>=15){const smp=(G.earnAcc||0)/G.rateT;G.MS.rate=G.MS.rate==null?smp:G.MS.rate*.8+smp*.2;G.earnAcc=0;G.rateT=0;}}
+const QT=[
+  {k:'deliver',b:10,n:N=>`Consegna ${N} pacchi`},
+  {k:'wash',b:20,n:N=>`Lava ${N} capi`},
+  {k:'iron',b:12,typed:1,n:(N,t)=>`Stira ${N} ${TYPES[t].n.toLowerCase()}`},
+  {k:'order',b:1,n:N=>N>1?`Completa ${N} ordini urgenti`:'Completa un ordine urgente'},
+  {k:'sort',b:25,n:N=>`Smista ${N} capi sporchi`},
+  {k:'earn',b:150,n:N=>`Guadagna ${fmt(N)} €`},
+];
+function newQuest(k){const T=QT[k%QT.length],round=Math.floor(k/QT.length),sc=1+.45*round;
+  let N=T.k==='order'?1+round:T.k==='earn'?Math.round(T.b*G.M.mult*sc*(1+G.workers.length*.3)):Math.round(T.b*sc),t=null;
+  if(T.typed){const en=TK.filter(enabled);t=en[Math.floor(Math.random()*en.length)]||'lenzuola';}
+  const reward=Math.round((T.k==='order'?120*N:T.k==='earn'?N*.4/G.M.mult:N*6)*G.M.mult*(1+.15*round));
+  return{k,kind:T.k,t,N,prog:0,reward,done:false};}
+function quest(){const MS=G.MS;if(!MS.q)MS.q=newQuest(0);return MS.q;}
+function questHit(kind,n=1,t){const q=quest();if(q.done||q.kind!==kind||(q.t&&t&&q.t!==t)||(q.t&&!t))return;q.prog=Math.min(q.N,q.prog+n);
+  if(q.prog>=q.N){q.done=true;toast('Missione completata! Tocca la missione per riscuotere');snd('unlock');}}
+function claimQuest(){const q=quest();if(!q.done)return;S.money+=q.reward;G.floats.push({x:G.player.x,y:G.player.y,z:60,s:'+'+fmt(q.reward)+' €',t0:now,col:'#7dffb0'});
+  confetti(50);snd('cash');G.MS.q=newQuest(q.k+1);save();hud();}
+function questText(q){return QT[q.k%QT.length].n(q.N,q.t);}
+/* ---------------- BENTORNATO: guadagni mentre eri via ---------------- */
+const AWAY_MAX=3*3600;
+function checkAway(ms){if(ms<60000||modalOpen()||Date.now()-(G.awayAt||0)<10000)return;G.awayAt=Date.now();const secs=Math.min(ms/1000,AWAY_MAX),auto=JOB_ORDER.filter(isBuilt).length/6;
+  const amt=Math.round((G.MS.rate||0)*auto*.6*secs);if(amt<Math.max(5,3*G.M.mult))return;
+  const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),dur=(h?h+' h ':'')+m+' min';
+  openModal(`<h2>Bentornato!</h2><p>Sei stato via ${dur}${ms/1000>AWAY_MAX?' (si conta fino a 3 ore)':''}. Intanto i tuoi addetti hanno lavorato e guadagnato:</p>
+   <p style="font-size:38px;font-weight:800;margin:4px 0;color:#1fae57">${fmt(amt)} €</p>${auto<1?'<p class="sub">Assumi tutti gli addetti per guadagnare di più mentre sei via.</p>':''}
+   <button class="btn wide" id="aw" data-nodismiss>Riscuoti</button>`);
+  $('aw').onclick=()=>{S.money+=amt;closeModal();confetti(40);snd('cash');save();hud();};}
 
 /* ---------------- ORDINI URGENTI ---------------- */
 function spawnOrder(){
@@ -627,6 +670,7 @@ function update(dt){
   cam.x=2*hw>MW+80?MW/2:clamp(cam.x,hw-40,MW+40-hw);
   cam.y=2*hh>MH+300?MH/2-100:clamp(cam.y,hh-230,MH+50-hh);
 
+  rateTick(dt);
   G.guideT-=dt;if(G.guideT<=0){G.guideT=.3;computeGuide();}
   hudT-=dt;if(hudT<=0){hudT=.12;hud();}
   saveT-=dt;if(saveT<=0){saveT=4;save();}
@@ -687,6 +731,9 @@ function hud(){
   $('mapDot').classList.toggle('on',S.maxMap>G.mi&&!(S.maps[S.maxMap]&&S.maps[S.maxMap].visited));
   if(G.tip!==lastTip||G.tipCol!==lastCol){const el=$('tip');el.textContent=G.tip;if(G.tip&&G.tipCol){const i=document.createElement('i');i.style.background=G.tipCol;el.prepend(i);}lastTip=G.tip;lastCol=G.tipCol;}
   if(S.money>lastMon+.5){const m=$('money');m.classList.remove('bump');void m.offsetWidth;m.classList.add('bump');}lastMon=S.money;
+  {const q=quest(),qe=$('quest');qe.classList.toggle('done',q.done);
+   $('qtl').textContent=q.done?'Completata!':`Missione ${q.k+1} · ${questText(q)}`;$('qrw').textContent=q.done?'Riscuoti +'+fmt(q.reward)+' €':`+${fmt(q.reward)} €`;
+   $('qbar').style.width=(q.prog/q.N*100)+'%';}
   const o=G.order,el=$('order');
   if(o){el.classList.add('on');$('ocl').textContent=o.cl;$('otx').textContent=`${TYPES[o.t].n} ${o.got}/${o.need} · ${Math.ceil(o.left)} s`;$('opr').textContent=`+${fmt(o.reward)} €`;$('obar').style.width=(o.got/o.need*100)+'%';}
   else el.classList.remove('on');
@@ -1034,6 +1081,7 @@ function modalNext(){const n=MAPS[G.mi+1];
   $('gn').onclick=()=>goMap(G.mi+1);$('st').onclick=closeModal;}
 function modalTrophy(){openModal(`<h2>Re del Bucato!</h2><p>Hai completato tutte le sedi: la tua lavanderia industriale serve hotel e ristoranti dalla collina al mare.</p><p class="sub">Continua a giocare per far crescere i guadagni.</p><button class="btn wide" id="ok">Evviva</button>`);$('ok').onclick=closeModal;}
 $('bUp').onclick=()=>{initAudio();modalUpg();};
+$('quest').onclick=()=>{initAudio();claimQuest();};$('quest').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();claimQuest();}};
 $('bMap').onclick=()=>{initAudio();modalMaps();};
 function sndUI(){$('sndW').style.display=S.snd?'':'none';$('sndX').style.display=S.snd?'none':'';}
 $('bSnd').onclick=()=>{initAudio();S.snd=!S.snd;sndUI();save();};
@@ -1044,13 +1092,13 @@ window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){c
 let QDPR=2,ftEma=16,slowN=0;
 function resize(){DPR=Math.min(QDPR,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);ZOOM=clamp(Math.min(W/470,H/(W>H?660:800)),.6,1.5);}
 addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S.seen){const ms=Date.now()-S.seen;S.seen=Date.now();checkAway(ms);}});
 addEventListener('pagehide',save);
 S=loadSave();S.cur=clamp(S.cur|0,0,MAPS.length-1);S.maxMap=clamp(S.maxMap|0,0,MAPS.length-1);
 resize();buildWorld(S.cur);mapSave(S.cur).visited=true;sndUI();hud();
-if(!S.intro)modalIntro();
+if(!S.intro)modalIntro();else if(S.seen)checkAway(Date.now()-S.seen);
 let last=performance.now();
-function frame(t){const ft=t-last,dt=Math.min(.05,ft/1000);last=t;
+function frame(t){const ft=t-last,dt=Math.min(.05,ft/1000);last=t;if(ft>60000)checkAway(ft);
   /* qualità adattiva: se il telefono fatica, abbassa la risoluzione interna per restare fluido */
   if(ft<120){ftEma=ftEma*.95+ft*.05;if(ftEma>21&&DPR>1){if(++slowN>90){QDPR=Math.max(1,DPR-.5);resize();slowN=0;ftEma=16;}}else slowN=Math.max(0,slowN-1);}try{update(dt);render();}catch(e){console.error(e);}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
