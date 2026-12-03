@@ -8,7 +8,7 @@ Cosa c'è nel gioco:
 - addetti automatici, potenziamenti che cambiano anche l'aspetto dei macchinari, deposito per posare la roba
 - missioni a catena, ordini urgenti e VIP, reputazione a stelle, moltiplicatore per i furgoni pieni
 - imprevisti: guasti da riparare, ore di punta, matrimoni; il capo d'oro con il mini-gioco della piega perfetta
-- guadagni mentre sei via, fino a 3 ore
+- quando il gioco è chiuso gli addetti continuano a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto restano ferme
 
 ## Giocare e installare
 

@@ -62,6 +62,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd17a;font:16px/1.3 
 .mgz{position:absolute;left:44%;width:12%;top:0;bottom:0;background:#22c55e;border-radius:8px;opacity:.75}
 .mgm{position:absolute;top:-6px;bottom:-6px;width:12px;margin-left:-6px;border-radius:6px;background:#14202c;box-shadow:0 0 0 3px #fff;left:0}
 .mgr{min-height:24px;font-weight:700;font-size:15px;text-align:center}
+ul.aw{list-style:none;padding:0;margin:8px 0;display:grid;gap:5px}ul.aw li{display:flex;justify-content:space-between;gap:10px;background:#f2f5f8;border-radius:10px;padding:5px 12px;font-size:16px}
 #modal{position:fixed;inset:0;background:rgba(12,22,32,.55);display:none;align-items:center;justify-content:center;padding:14px}
 #modal.on{display:flex}
 .card{background:#fff;border-radius:22px;width:min(440px,100%);max-height:min(88vh,740px);overflow:auto;padding:18px 16px 16px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
@@ -215,7 +216,7 @@ function shadow(x,y,w,d,a=.13){const[x0,y0]=P(x+2,y+3,0),[,y1]=P(x,y+d+7,0);ctx.
 const SKEY='lavanderia_tycoon_v1';
 let S;
 function loadSave(){try{const r=localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&o.maps)return o;}}catch(e){}return{money:0,cur:0,maxMap:0,maps:{},snd:true,mus:true,intro:false};}
-function save(){S.seen=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+function save(){S.seen=Date.now();if(G.MS&&G.cash)G.MS.cash=Math.round(G.cash.amt);try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
 function mapSave(i){return S.maps[i]||(S.maps[i]={built:{},paid:{},U:{},first:true});}
 
 /* ---------------- STATO DI GIOCO ---------------- */
@@ -352,7 +353,7 @@ function buildWorld(mi){
   G.walls.push({x,y:LY.top,w:LY.wr-x,d:LY.wt});
   G.walls.push({x:LY.wl,y:LY.top,w:LY.wt,d:LY.bot-LY.top+LY.wt},{x:LY.wr-LY.wt,y:LY.top,w:LY.wt,d:LY.bot-LY.top+LY.wt},{x:LY.wl,y:LY.bot,w:LY.wr-LY.wl,d:LY.wt});
   G.stations.push(mkStation('dockIn'),mkStation('dockOut'),mkStation('store'));
-  G.cash={zone:R({x:468,y:306,w:96,d:62}),amt:0};
+  G.cash={zone:R({x:468,y:306,w:96,d:62}),amt:G.MS.cash||0};
   for(const id of PRE)addEntity(id);
   for(const id of G.seq.map(o=>o.id))if(G.MS.built[id])addEntity(id);
   for(let k=0;k<lv('crew');k++)G.workers.push(mkWorker(JOB_ORDER[k],true));
@@ -518,7 +519,7 @@ function updVanOut(dt){
     case 'ret':v.rev=v.path.length<=1&&Math.abs(v.x-dx)<1;if(vanMove(v,spd,dt)){v.st='dock';v.idle=0;v.t=.2;v.rev=true;}break;
   }
 }
-function depart(){
+function depart(){if(G.ffS)G.ffS.vans=(G.ffS.vans||0)+1;
   const v=G.vanOut;let pay=0;for(const it of v.cargo)pay+=itemVal(it.t)*evMul(it.t);
   const full=v.cargo.length>=outCap();G.combo=full?Math.min(10,(G.combo||0)+1):0;const cm=1+.1*G.combo;pay=Math.round(pay*cm);
   G.cash.amt+=pay;earn(pay);const c=ctr(G.cash.zone);
@@ -532,7 +533,6 @@ function onLoaded(it){questHit('deliver',1,it.t);const o=G.order;if(!o||it.t!==o
 
 /* ---------------- GUADAGNI E MISSIONI ---------------- */
 function earn(v){G.earnAcc=(G.earnAcc||0)+v;questHit('earn',v);}
-function rateTick(dt){G.rateT=(G.rateT||0)+dt;if(G.rateT>=15){const smp=(G.earnAcc||0)/G.rateT;G.MS.rate=G.MS.rate==null?smp:G.MS.rate*.8+smp*.2;G.earnAcc=0;G.rateT=0;}}
 const QT=[
   {k:'deliver',b:10,n:N=>`Consegna ${N} pacchi`},
   {k:'wash',b:20,n:N=>`Lava ${N} capi`},
@@ -547,20 +547,38 @@ function newQuest(k){const T=QT[k%QT.length],round=Math.floor(k/QT.length),sc=1+
   const reward=Math.round((T.k==='order'?120*N:T.k==='earn'?N*.4/G.M.mult:N*6)*G.M.mult*(1+.15*round));
   return{k,kind:T.k,t,N,prog:0,reward,done:false};}
 function quest(){const MS=G.MS;if(!MS.q)MS.q=newQuest(0);return MS.q;}
-function questHit(kind,n=1,t){const q=quest();if(q.done||q.kind!==kind||(q.t&&t&&q.t!==t)||(q.t&&!t))return;q.prog=Math.min(q.N,q.prog+n);
+function questHit(kind,n=1,t){if(G.ffS)G.ffS[kind]=(G.ffS[kind]||0)+n;const q=quest();if(q.done||q.kind!==kind||(q.t&&t&&q.t!==t)||(q.t&&!t))return;q.prog=Math.min(q.N,q.prog+n);
   if(q.prog>=q.N){q.done=true;toast('Missione completata! Tocca la missione per riscuotere');snd('unlock');}}
 function claimQuest(){const q=quest();if(!q.done)return;repAdd(.1);{const r=$('quest').getBoundingClientRect();for(let i=0;i<14;i++)G.sb.push({x:r.left+r.width*(.2+Math.random()*.6),y:r.top+r.height/2,t0:now+i*.035,dur:.6});}S.money+=q.reward;G.floats.push({x:G.player.x,y:G.player.y,z:60,s:'+'+fmt(q.reward)+' €',t0:now,col:'#7dffb0'});
   confetti(50);snd('cash');G.MS.q=newQuest(q.k+1);save();hud();}
 function questText(q){return QT[q.k%QT.length].n(q.N,q.t);}
 /* ---------------- BENTORNATO: guadagni mentre eri via ---------------- */
-const AWAY_MAX=3*3600;
-function checkAway(ms){if(ms<60000||modalOpen()||Date.now()-(G.awayAt||0)<10000)return;G.awayAt=Date.now();const secs=Math.min(ms/1000,AWAY_MAX),auto=JOB_ORDER.filter(isBuilt).length/6;
-  const amt=Math.round((G.MS.rate||0)*auto*.6*secs);if(amt<Math.max(5,3*G.M.mult))return;
-  const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),dur=(h?h+' h ':'')+m+' min';
-  openModal(`<h2>Bentornato!</h2><p>Sei stato via ${dur}${ms/1000>AWAY_MAX?' (si conta fino a 3 ore)':''}. Intanto i tuoi addetti hanno lavorato e guadagnato:</p>
-   <p style="font-size:38px;font-weight:800;margin:4px 0;color:#1fae57">${fmt(amt)} €</p>${auto<1?'<p class="sub">Assumi tutti gli addetti per guadagnare di più mentre sei via.</p>':''}
-   <button class="btn wide" id="aw" data-nodismiss>Riscuoti</button>`);
-  $('aw').onclick=()=>{S.money+=amt;closeModal();confetti(40);snd('cash');save();hud();};}
+const AWAY_MAX=3*3600,FF_MAX=300,FF_DT=.1;
+/* mentre eri via: la lavanderia lavora davvero (fino a 5 minuti simulati in velocità);
+   se sei stato via di più, il resto del tempo prosegue al ritmo degli ultimi minuti simulati, fino a 3 ore.
+   Le fasi senza addetto restano ferme. L'incasso arriva alla Cassa. */
+function checkAway(ms){if(ms<60000||modalOpen()||Date.now()-(G.awayAt||0)<10000)return;G.awayAt=Date.now();
+  const secs=Math.min(ms/1000,AWAY_MAX),sim=Math.min(secs,FF_MAX),tail=Math.min(200,sim*2/3),n=Math.round(sim/FF_DT),nm=Math.round((sim-tail)/FF_DT),cash0=G.cash.amt;
+  let mark=null;G.ff=true;G.ffS={};
+  try{for(let i=0;i<n;i++){if(i===nm)mark={...G.ffS,cash:G.cash.amt};now+=FF_DT;simFactory(FF_DT);}}finally{G.ff=false;}
+  const S1={...G.ffS,cash:G.cash.amt};G.ffS=null;G.parts=[];G.floats=[];G.earnAcc=0;mark=mark||S1;
+  /* ritmo degli ultimi minuti simulati; nessuna fase va più veloce di quella prima (smista ≥ lava ≥ stira ≥ consegna) */
+  /* se manca un addetto la catena prima o poi si intasa: niente proseguimento oltre i minuti simulati */
+  const rest=secs>sim&&JOB_ORDER.every(isBuilt)?secs-sim:0,rt=key=>((S1[key]||0)-(mark[key]||0))/tail,r={sort:rt('sort')};r.wash=Math.min(rt('wash'),r.sort);r.iron=Math.min(rt('iron'),r.wash);r.deliver=Math.min(rt('deliver'),r.iron);
+  const sc=rt('deliver')>0?r.deliver/rt('deliver'):0;r.vans=rt('vans')*sc;const ext=key=>Math.round((S1[key]||0)+r[key]*rest);
+  const money=Math.max(0,Math.round(S1.cash-cash0+(S1.cash-mark.cash)/tail*sc*rest));G.cash.amt=cash0+money;
+  const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),dur=[h?h+' h':'',m||!h?m+' min':''].filter(Boolean).join(' '),miss=JOB_ORDER.filter(id=>!isBuilt(id)).map(id=>JOBS[id].n.toLowerCase());
+  const num=v=>v.toLocaleString('it-IT'),rows=[['Capi smistati',ext('sort')],['Capi lavati',ext('wash')],['Capi stirati',ext('iron')],['Pacchi consegnati',ext('deliver')],['Furgoni partiti',ext('vans')]].filter(r=>r[1]>0);
+  if(!rows.length&&money<1){if(secs<300)return;
+    openModal(`<h2>Bentornato!</h2><p>Mentre eri via (${dur}) la lavanderia è rimasta ferma: non c'era nessun addetto a portare avanti il lavoro.</p>
+      <p class="sub">Assumi un addetto per ogni fase: smistamento, lavaggio, asciugatura, stiro, imbustamento e carico. Lavoreranno anche quando il gioco è chiuso, fino a 3 ore.</p>
+      <button class="btn wide" id="aw" data-nodismiss>Ho capito</button>`);$('aw').onclick=()=>{closeModal();save();};return;}
+  openModal(`<h2>Bentornato!</h2><p>Sei stato via ${dur}${ms/1000>AWAY_MAX?' (gli addetti lavorano al massimo 3 ore)':''}. Intanto i tuoi addetti hanno lavorato:</p>
+    <ul class="aw">${rows.map(r=>`<li><span>${r[0]}</span><b>${num(r[1])}</b></li>`).join('')}</ul>
+    ${money>0?`<p>L'incasso di <b>${fmt(money)} €</b> ti aspetta alla <b>Cassa</b>.</p>`:'<p>Nessun furgone è partito, quindi non c\'è ancora incasso.</p>'}
+    ${miss.length?`<p class="sub">Senza addetto queste fasi si sono fermate: ${miss.join(', ')}.</p>`:''}
+    <button class="btn wide" id="aw" data-nodismiss>${money>0?'Vai alla Cassa':'Ho capito'}</button>`);
+  $('aw').onclick=()=>{closeModal();save();};save();}
 
 /* ---------------- EVENTI A SORPRESA ---------------- */
 const evMul=t=>!G.ev?1:G.ev.kind==='rush'?2:G.ev.kind==='wedding'&&TYPES[t].k==='rist'?1.5:1;
@@ -676,7 +694,7 @@ function musicTick(){if(!AC||S.mus===false||document.hidden||!G.M)return;const s
     MUS.next+=sd;MUS.step=(i+1)%32;if(MUS.step===0){MUS.loops++;if(MUS.loops%2===0)MUS.pat=null;}}}
 setInterval(()=>{try{musicTick();}catch(e){}},60);
 function tone(f,d,type,v,f2,delay=0){const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03);}
-function snd(k){if(!S.snd||!AC)return;const n=performance.now();if(n-(lastS[k]||0)<({unlock:200,ding:1500,horn:3000,fix:250}[k]||55))return;lastS[k]=n;
+function snd(k){if(!S.snd||!AC||G.ff)return;const n=performance.now();if(n-(lastS[k]||0)<({unlock:200,ding:1500,horn:3000,fix:250}[k]||55))return;lastS[k]=n;
   try{if(AC.state==='suspended')AC.resume();
     if(k==='pick')tone(620+Math.random()*120,.07,'triangle',.05,900);
     else if(k==='drop')tone(480+Math.random()*60,.07,'triangle',.045,320);
@@ -699,6 +717,18 @@ function confetti(n){const cols=['#ffcc00','#2ec27e','#4f9dff','#ff5357','#a275f
 
 /* ---------------- UPDATE ---------------- */
 let saveT=0,hudT=0;
+/* il lavoro della lavanderia: macchine, addetti e furgoni (serve anche per far lavorare gli addetti mentre sei via) */
+function simFactory(dt){
+  for(const st of G.stations){
+    if(st.k==='washer')updMachine(st,dt,wBatch(),wCycle(),2,wBatch()*2);
+    else if(st.k==='dryer')updMachine(st,dt,dBatch(),dCycle(),3,dBatch()*2);
+    else if(st.k==='line')updBelt(st,dt,lTravel(),.22,4);
+    else if(st.k==='packer')updBelt(st,dt,kTravel(),.42,5);
+  }
+  for(const w of G.workers)updWorker(w,dt);
+  for(const c of G.clients)updVanIn(c,dt);
+  updVanOut(dt);
+}
 function update(dt){
   now+=dt;
   const p=G.player,iv=modalOpen()?{x:0,y:0}:inputVec(),sp=pspd();
@@ -708,12 +738,7 @@ function update(dt){
   for(let k=0;k<2;k++)for(const s of G.solids)pushOut(p,s,11);
   p.x=clamp(p.x,10,MW-10);p.y=clamp(p.y,8,MH-10);
 
-  for(const st of G.stations){
-    if(st.k==='washer')updMachine(st,dt,wBatch(),wCycle(),2,wBatch()*2);
-    else if(st.k==='dryer')updMachine(st,dt,dBatch(),dCycle(),3,dBatch()*2);
-    else if(st.k==='line')updBelt(st,dt,lTravel(),.22,4);
-    else if(st.k==='packer')updBelt(st,dt,kTravel(),.42,5);
-  }
+  simFactory(dt);
   // trasferimenti giocatore
   p.xt-=dt;
   const sto=G.by.store[0],onSto=sto&&(inR(p.x,p.y,sto.zi,1)||inR(p.x,p.y,sto.zo,1));p.stoT=onSto?(p.stoT||0)+dt:0;
@@ -739,9 +764,6 @@ function update(dt){
     if(p.padT>.3&&S.money<1&&onPad){const c=ctr(onPad.rect);say(c.x,c.y,'Servono ancora '+fmt(onPad.cost-(G.MS.paid[onPad.id]||0))+' €','#ff5a5f');}}
   else{p.padId=null;p.padT=0;}
 
-  for(const w of G.workers)updWorker(w,dt);
-  for(const c of G.clients)updVanIn(c,dt);
-  updVanOut(dt);
 
   if(!G.order){G.orderCD-=dt;if(G.orderCD<=0){spawnOrder();G.orderCD=30;}}
   else{G.order.left-=dt;if(G.order.left<=0){toast('Ordine scaduto');repAdd(-.3);G.order=null;G.orderCD=45;}}
@@ -758,7 +780,7 @@ function update(dt){
   cam.x=2*hw>MW+80?MW/2:clamp(cam.x,hw-40,MW+40-hw);
   cam.y=2*hh>MH+300?MH/2-100:clamp(cam.y,hh-230,MH+50-hh);
 
-  rateTick(dt);updAmb(dt);updEvent(dt);
+  updAmb(dt);updEvent(dt);
   G.guideT-=dt;if(G.guideT<=0){G.guideT=.3;computeGuide();}
   hudT-=dt;if(hudT<=0){hudT=.12;hud();}
   saveT-=dt;if(saveT<=0){saveT=4;save();}
