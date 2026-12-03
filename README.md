@@ -2,6 +2,14 @@
 
 Gioco di lavanderia industriale per smartphone e computer. I furgoni ritirano la biancheria sporca da hotel e ristoranti. Tu la smisti per tipologia, la lavi, la asciughi, la stiri sulla linea giusta, la imbusti e la carichi sul furgone per incassare. Con i guadagni sblocchi macchinari, addetti automatici, nuovi clienti e sei sedi: Borgo Lavanda, Riviera Azzurra, Città d'Arte, Alpi Innevate, Metropoli e Isola Tropicale.
 
+Cosa c'è nel gioco:
+
+- sei sedi, ognuna con il suo aspetto, musica, pavimento ed esterni animati, e un ciclo giorno/notte
+- addetti automatici, potenziamenti che cambiano anche l'aspetto dei macchinari, deposito per posare la roba
+- missioni a catena, ordini urgenti e VIP, reputazione a stelle, moltiplicatore per i furgoni pieni
+- imprevisti: guasti da riparare, ore di punta, matrimoni; il capo d'oro con il mini-gioco della piega perfetta
+- guadagni mentre sei via, fino a 3 ore
+
 ## Giocare e installare
 
 - **Tutti i dispositivi:** https://marco-kear.github.io/lavanderia/
