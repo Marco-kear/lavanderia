@@ -8,7 +8,10 @@ Cosa c'è nel gioco:
 - addetti automatici, potenziamenti che cambiano anche l'aspetto dei macchinari, deposito per posare la roba
 - missioni a catena, ordini urgenti e VIP, reputazione a stelle, moltiplicatore per i furgoni pieni
 - imprevisti: guasti da riparare, ore di punta, matrimoni; il capo d'oro con il mini-gioco della piega perfetta
-- quando il gioco è chiuso gli addetti continuano a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto restano ferme
+- quando il gioco è chiuso la lavanderia continua a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto né automazione restano ferme
+- linea automatica per ogni sede completata, molto costosa ma molto produttiva: smistatrice automatica, lavacontinua con pressa, sacchi aerei, navetta per gli essiccatoi, nastri verso le linee di stiro, le imbustatrici e la spedizione, grandi contratti
+- personalizzazione valida in tutte le sedi: nome e simbolo del marchio, colori, pareti, pavimento, divise e copricapi, furgoni, decorazioni (piante, bandiere, insegna luminosa, angolo caffè, statua d'oro)
+- negozio con pacchetti di soldi (50K, 200K, 500K) pagati con Stripe
 
 ## Giocare e installare
 
@@ -37,8 +40,15 @@ python3 android/build_apk.py <chiave.p12> <password> <versionCode> <versionName>
 
 Il service worker cambia versione da solo quando cambiano i contenuti. Chi ha già installato il gioco riceve l'aggiornamento alla visita successiva.
 
+## Pacchetti di soldi (Stripe)
+
+Il negozio apre i link di pagamento Stripe. Al termine Stripe rimanda al gioco con un indirizzo del tipo
+`https://marco-kear.github.io/lavanderia/?pacchetto=50k&k=CHIAVE&session_id={CHECKOUT_SESSION_ID}`, da impostare in Stripe nel link di pagamento (*Dopo il pagamento → Reindirizza i clienti al tuo sito web*). Il gioco controlla la chiave (nel codice c'è solo la sua impronta SHA-256), accredita i soldi una volta sola per ogni `session_id` e pulisce l'indirizzo. Le chiavi non sono nel repository. Il controllo avviene solo nel browser: chi conosce un indirizzo di ritorno valido potrebbe riusarlo con un codice di sessione inventato; per un controllo vero servirebbe un server che verifichi il pagamento con Stripe.
+
+Nell'app Android le pagine esterne si aprono dentro l'app: dopo il pagamento il sito riporta l'indirizzo nell'app (`appassets.balistica`), così i soldi arrivano nella partita dell'app.
+
 ## App Android
 
-L'APK riusa il contenitore Android di Balistica 155 (`android/base/`: una WebView a schermo intero che carica il gioco dai file dell'app, sorgente in `MainActivity.java`). `build_apk.py` cambia nome del pacchetto (`com.marcokear.lavanderia`), nome dell'app, versione e icone, inserisce il gioco con i caratteri, allinea il file e lo firma con lo schema APK v2 (Android 7 o successivo).
+L'APK riusa il contenitore Android di Balistica 155 (`android/base/`: una WebView a schermo intero che carica il gioco dai file dell'app, sorgente in `MainActivity.java`). Rispetto a Balistica, `classes.dex` ha due piccole modifiche: le pagine esterne (il pagamento) si aprono dentro l'app e il tasto Indietro, fuori dal gioco, torna alla pagina precedente. `build_apk.py` cambia nome del pacchetto (`com.marcokear.lavanderia`), nome dell'app, versione e icone, inserisce il gioco con i caratteri, allinea il file e lo firma con lo schema APK v2 (Android 7 o successivo).
 
 La chiave di firma non è nel repository (`make_key.py` l'ha creata una volta sola). Per pubblicare un aggiornamento installabile sopra la versione precedente serve **la stessa chiave** e un `versionCode` più alto: 2, 3 e così via.

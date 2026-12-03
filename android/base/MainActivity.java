@@ -53,7 +53,10 @@ public class MainActivity extends Activity {
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                return !url.startsWith(HOST);
+                // Lavanderia: anche le pagine esterne (il pagamento Stripe) si aprono dentro l'app,
+                // così al ritorno i soldi vengono accreditati nella partita dell'app.
+                // (nel file classes.dex questo metodo restituisce sempre false)
+                return false;
             }
         });
         setContentView(web);
@@ -99,7 +102,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        web.loadUrl("javascript:(window.__onBack?window.__onBack():AndroidApp.exit())");
+        // Lavanderia: fuori dal gioco (es. pagina di pagamento) Indietro torna al gioco
+        web.loadUrl("javascript:void(window.__onBack?__onBack():history.back())      ");
     }
 
     @Override
