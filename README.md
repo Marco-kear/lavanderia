@@ -16,7 +16,7 @@ Cosa c'è nel gioco:
 - quando il gioco è chiuso la lavanderia continua a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto né automazione restano ferme
 - linea automatica per ogni sede completata, molto costosa ma molto produttiva: smistatrice automatica, lavacontinua con pressa, sacchi aerei, navetta per gli essiccatoi, nastri verso le linee di stiro, le imbustatrici e la spedizione, grandi contratti
 - personalizzazione valida in tutte le sedi: nome e simbolo del marchio, colori, pareti, pavimento, divise e copricapi, furgoni, decorazioni (piante, bandiere, insegna luminosa, angolo caffè, statua d'oro), pavimenti e arredi degli uffici
-- negozio con pacchetti di soldi (50K, 200K, 500K) pagati con Stripe
+- negozio con pacchetti di soldi (50K, 200K, 500K, 5M) pagati con Stripe
 
 ## Giocare e installare
 

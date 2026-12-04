@@ -2064,7 +2064,8 @@ function modalCust(tab){if(tab)custTab=tab;const c=cust(),keep=modalOpen()&&$('c
 const PACKS=[
   {id:'50k',n:'Valigetta',amt:5e4,eur:'0,99 €',url:'https://buy.stripe.com/bJeaEYdjT8AM7bl7Ez3wQ07',h:'e420f32ea947cc8c02762aa1f0d3074de3c2f4726a2682e0499aed5507e30ef9'},
   {id:'200k',n:'Cassaforte',amt:2e5,eur:'1,99 €',url:'https://buy.stripe.com/9B6eVe2Ff7wI67h0c73wQ08',h:'666588fc4ed545f1ed824ef5d1bdb854491aa2203ab918ee3e52edd1b45485b1',tag:'4 volte la valigetta'},
-  {id:'500k',n:'Caveau',amt:5e5,eur:'3,99 €',url:'https://buy.stripe.com/9B6dRa6VvbMYcvFaQL3wQ09',h:'9101b4e5728eb45e0f1e8b7aa6fa5f901330d557724eed365c8f0c73ee9a7e0a',tag:'Il più conveniente'}];
+  {id:'500k',n:'Caveau',amt:5e5,eur:'3,99 €',url:'https://buy.stripe.com/9B6dRa6VvbMYcvFaQL3wQ09',h:'9101b4e5728eb45e0f1e8b7aa6fa5f901330d557724eed365c8f0c73ee9a7e0a',tag:'10 volte la valigetta'},
+  {id:'5m',n:'Banca',amt:5e6,eur:'9,99 €',url:'https://buy.stripe.com/4gM28s0x7bMYfHR1gb3wQ0a',h:'becfb609fec609f59a8d4b3ee98aca817cfd1a58b201fafb5968f920f117e652',tag:'Il più conveniente'}];
 const BILLS='<svg width="26" height="26" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="5" width="26" height="15" rx="3" fill="#137a3c"/><rect x="3" y="2" width="26" height="15" rx="3" fill="#bff2d2"/><circle cx="16" cy="9.5" r="4" fill="#1fae57"/></svg>';
 function modalShop(){openModal(`<div class="mh"><h2>Negozio</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div><p class="sub">Soldi extra per comprare prima macchinari, linea automatica e personalizzazioni.</p>
   ${PACKS.map(p=>`<div class="row pk"><div class="ic">${BILLS}</div><div><div class="rn">+${fmt(p.amt)} €</div><div class="rd">${p.n}${p.tag?' · <b>'+p.tag+'</b>':''}</div></div><button class="btn" data-pk="${p.id}">${p.eur}</button></div>`).join('')}
@@ -2091,7 +2092,8 @@ $('bSnd').onclick=()=>{initAudio();if(S.snd&&S.mus!==false){S.mus=false;toast('S
 window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){closeModal();return;}save();if(window.AndroidApp)window.AndroidApp.exit();};
 
 /* ---------------- AGGIORNAMENTI: all'apertura, se c'è una versione nuova, la propone ---------------- */
-const GAME_VER='2.2.2',GAME_NEWS=[
+const GAME_VER='2.2.3',GAME_NEWS=[
+  'Nel negozio c\u2019è il pacchetto Banca: 5 milioni a 9,99 €',
   'Abiti da lavoro e camici, dopo lavaggio e asciugatura, ora si piegano nella Piegaabiti',
   'Uffici più luminosi: pavimenti chiari, luci dal soffitto e di notte restano accesi come il capannone',
   'Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani',
