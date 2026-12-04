@@ -63,6 +63,19 @@ Il service worker cambia versione da solo quando cambiano i contenuti. Per far c
 - **Personalizzazioni** nuove: colore dei macchinari, livree dei furgoni, gilet e cartellino, aiuole, parcheggio, logo in rilievo, sala riunioni. I prezzi crescono con la sede più avanzata (dalla Metropoli in poi).
 - **Trofei**: 16 obiettivi, ognuno vale 5 minuti di incasso; si vedono nel menu Sedi e nella bacheca dell'arredo Trofei.
 
+## Ogni giorno, qualità e lingue (2.5)
+
+- Dalla seconda sede: premio del giorno con serie di 7 giorni e tre missioni del giorno (10 minuti di incasso ciascuna, 20 in più se le fai tutte).
+- Eventi del periodo in base alla data: Natale (tovaglie +30%, albero, lucine e neve), influenza (ospedali), estate (spugne), Halloween.
+- Macchie: alcuni capi arrivano macchiati; il lavaggio ne toglie una parte, il Banco smacchiatura del Reparto le tratta allo smistamento. Un capo macchiato consegnato non viene pagato e abbassa la reputazione.
+- Detersivo: tanica su ogni lavatrice (circa 15 minuti di lavaggio continuo); finito, i lavaggi rallentano. Si riordina dal pulsante a destra; con l'Amministrazione al livello 2 si riordina da solo.
+- Chip RFID per le divise (Reparto, solo nelle sedi con divise): divise +15%.
+- Addetti con nome e livello: +2% di velocità a livello, fino al 10 (Statistiche → La squadra).
+- Impostazioni (ingranaggio): audio, lingua, codice di salvataggio da copiare e incollare, statistiche con grafico degli incassi, privacy.
+- Inglese: dizionario dentro il gioco che traduce finestre, testi e scritte disegnate; lingua scelta dal telefono o dalle Impostazioni.
+- Grafica alla risoluzione piena dello schermo (fino a 3x); il pavimento è diviso in strisce per restare leggero sulla GPU.
+- `pwa/privacy.html` (privacy e condizioni, italiano e inglese) e `store/scheda_play_store.md` (testi per Google Play).
+
 ## Pacchetti di soldi (Stripe)
 
 Il negozio apre i link di pagamento Stripe. Al termine Stripe rimanda al gioco con un indirizzo del tipo

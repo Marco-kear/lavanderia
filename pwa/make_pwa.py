@@ -57,6 +57,7 @@ open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(s)
 json.dump({'v': GAME_VER, 'notes': GAME_NEWS}, open(os.path.join(OUT, 'version.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 shutil.copytree(os.path.join(ROOT, 'fonts'), os.path.join(OUT, 'fonts'))
+shutil.copy(os.path.join(ROOT, 'privacy.html'), os.path.join(OUT, 'privacy.html'))
 
 os.makedirs(os.path.join(OUT, 'icons'))
 icon(180, .62).convert('RGB').save(os.path.join(OUT, 'icons', 'apple-touch-icon.png'))

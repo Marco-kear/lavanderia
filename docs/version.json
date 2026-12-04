@@ -1,11 +1,12 @@
 {
- "v": "2.4",
+ "v": "2.5",
  "notes": [
-  "Linee di stiro come quelle vere: introduttore con le pinze e gli operatori, mangano con i cilindri (più stelle, più cilindri), piegatrice e impilatore",
-  "Nuova scheda Reparto in Personalizza: ristoro, spogliatoio, luci LED, colonnine elettriche, recupero acqua e calore, fotovoltaico, resina per reparti e murale, ognuno con un effetto",
-  "Nuove personalizzazioni: macchinari col colore del marchio, livree dei furgoni, gilet e cartellino, aiuole, parcheggio, logo in rilievo, sala riunioni",
-  "Trofei: obiettivi con un premio, nel menu Sedi e nella bacheca dell’Amministrazione",
-  "Le personalizzazioni costano di più quando la catena cresce, così restano un traguardo",
-  "Rulli che girano sui nastri, aria calda negli essiccatoi, acqua negli oblò della lavacontinua"
+  "Premio del giorno con la serie di 7 giorni e tre missioni nuove ogni giorno",
+  "Eventi del periodo: Natale con neve e albero, influenza, estate e Halloween",
+  "Capi macchiati: il lavaggio ne toglie una parte, il Banco smacchiatura del Reparto le toglie tutte",
+  "Detersivo: una tanica su ogni lavatrice da riordinare; l’Amministrazione al livello 2 lo riordina da sola",
+  "Chip RFID per le divise e addetti col proprio nome che salgono di livello lavorando",
+  "Impostazioni: audio, lingua italiana o inglese, codice di salvataggio e statistiche con il grafico degli incassi",
+  "Grafica alla risoluzione piena dello schermo del telefono"
  ]
 }
