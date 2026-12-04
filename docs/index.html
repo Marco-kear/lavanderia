@@ -1674,13 +1674,14 @@ function lightSprite(){if(!LIGHT){LIGHT=document.createElement('canvas');LIGHT.w
 function glow(x,y,z,r,a){if(a<=.01)return;lightSprite();
   const[sx,sy]=P(x,y,z),rad=r*ZOOM;if(sx<-rad||sx>W+rad||sy<-rad||sy>H+rad)return;ctx.globalAlpha=a;ctx.drawImage(LIGHT,sx-rad,sy-rad*KY,rad*2,rad*2*KY);ctx.globalAlpha=1;}
 /* notte: fuori buio, il capannone resta illuminato; il velo è un colore pieno (leggero) e le luci sono piccoli aloni */
-function nightPass(nf){const[ax,ay]=P(LY.wl,LY.top,40),[bx,by]=P(LY.wr,LY.bot+LY.wt,0);
+function nightPass(nf){const[ax,ay]=P(LY.wl,LY.top,40),[bx,by]=P(LY.wr,LY.obot+LY.wt,0);
   ctx.fillStyle=`rgba(${Math.round(lerp(110,12,nf))},${Math.round(lerp(45,20,nf))},${Math.round(lerp(80,64,nf))},${(.6*nf).toFixed(3)})`;
   ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(ax,ay,bx-ax,by-ay);ctx.fill('evenodd');
   ctx.fillStyle=`rgba(30,40,90,${(.1*nf).toFixed(3)})`;ctx.fillRect(ax,ay,bx-ax,by-ay);
   ctx.globalCompositeOperation='lighter';
   for(const lx of lampXs())glow(lx+8,150,0,60,.5*nf);
   for(const c of G.clients)glow(c.cx,c.b.y+c.b.d+4,0,48,.45*nf);
+  for(const o of OFFS)if(offLv(o.k)){const r=roomR(o.k);for(const fx of[.27,.73])glow(r.x+r.w*fx,r.y+r.d*.42,20,70,.22*nf);}
   if(decoOn('insegna')){ctx.globalCompositeOperation='source-over';roofSign(true);ctx.globalCompositeOperation='lighter';glow((G.doors[0][1]+G.doors[1][0])/2,LY.top+10,58,110,.5*nf);}
   for(const c of G.amb.cars)glow(c.x+c.dir*30,c.y,0,24,.6*nf);
   for(const v of[G.vanOut,...G.clients.map(c=>c.van)]){const hz=Math.abs(v.dx)>Math.abs(v.dy),dir=(hz?Math.sign(v.dx):Math.sign(v.dy))*(v.rev?-1:1)||1;glow(v.x+(hz?dir*34:0),v.y+(hz?0:dir*34),0,24,.55*nf);}
@@ -1712,17 +1713,21 @@ const OFF_INFO={admin:"Qui si approvano gli acquisti: senza l'Amministrazione i 
   shop:"L'Officina tiene i pezzi di ricambio e ospita i manutentori: riparano i guasti da soli e fanno la manutenzione alle macchine più usurate, così si rompono meno.",
   sales:"L'Ufficio commerciale trova contratti migliori: alza le tariffe e incassa soldi da solo, che trovi sulla sua scrivania. Gli arredi degli uffici lo fanno rendere di più.",
   hr:"Le Risorse umane formano gli addetti: camminano più veloci e portano più capi a ogni giro."};
-const OFFFL={moq:['#a9b3c1','#9ea9b8'],blu:['#8fa3c4','#8398ba'],verde:['#9fbba6','#93b09b'],rossa:['#b5717a','#a8656e'],parquet:['#c8925e','#b98252'],marmo:['#f1eee9','#cfc7bb']};
+const OFFFL={moq:['#e2e6ec','#d6dbe2'],blu:['#cfdcf0','#c1d0e8'],verde:['#d3e7d7','#c5dccb'],rossa:['#e8c2c6','#ddb3b8'],parquet:['#e3b886','#d5a874'],marmo:['#f7f4ef','#e0d9ce']};
 function paintOffices(){const Z=ZOOM,x0=LY.wl+LY.wt,x1=LY.wr-LY.wt,y0=LY.bot+LY.wt;
   {const[a,b]=P(G.odoor[0],LY.bot,0),[c,d]=P(G.odoor[1],y0,0);ctx.fillStyle='#9aa4b1';ctx.fillRect(a,b,c-a,d-b);ctx.fillStyle='rgba(255,255,255,.3)';for(let x=G.odoor[0]+4;x<G.odoor[1];x+=6){const[sx]=P(x,0,0);ctx.fillRect(sx,b+1*Z,3*Z,1*Z);}}
   {const[a,b]=P(x0,y0,0),[c,d]=P(x1,1062,0);ctx.fillStyle='#e7ebef';ctx.fillRect(a,b,c-a,d-b);ctx.fillStyle='rgba(0,0,0,.05)';for(let x=x0;x<x1;x+=26){const[sx]=P(x,0,0);ctx.fillRect(sx,b,1,d-b);}
    const[,m1]=P(0,y0+16,0),[,m2]=P(0,y0+34,0);ctx.fillStyle=hexA(brandCol(),.55);ctx.fillRect(a+10*Z,m1,c-a-20*Z,m2-m1);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(a+10*Z,m1+1.5*Z,c-a-20*Z,1*Z);ctx.fillRect(a+10*Z,m2-2.5*Z,c-a-20*Z,1*Z);}
   const st=cSel('offf'),fl=OFFFL[st.fk||'moq'];
   for(const o of OFFS){const r=roomR(o.k),[a,b]=P(r.x,r.y,0),[,d]=P(r.x,r.y+r.d,0),w=r.w*Z;
-    if(!offLv(o.k)){ctx.fillStyle='#b9bec5';ctx.fillRect(a,b,w,d-b);ctx.save();ctx.beginPath();ctx.rect(a,b,w,d-b);ctx.clip();ctx.strokeStyle='rgba(0,0,0,.07)';ctx.lineWidth=6*Z;ctx.beginPath();for(let k=-20;k<30;k++){ctx.moveTo(a+k*18*Z,b);ctx.lineTo(a+k*18*Z+80*Z,d);}ctx.stroke();ctx.restore();
+    if(!offLv(o.k)){ctx.fillStyle='#cfd4da';ctx.fillRect(a,b,w,d-b);ctx.save();ctx.beginPath();ctx.rect(a,b,w,d-b);ctx.clip();ctx.strokeStyle='rgba(0,0,0,.07)';ctx.lineWidth=6*Z;ctx.beginPath();for(let k=-20;k<30;k++){ctx.moveTo(a+k*18*Z,b);ctx.lineTo(a+k*18*Z+80*Z,d);}ctx.stroke();ctx.restore();
       txt('DA COSTRUIRE',a+w/2,b+16*Z,Math.max(8,8*Z),'rgba(60,66,78,.55)',null);continue;}
     if(st.fk==='parquet'||st.fk==='marmo')paintFloorKind(st.fk==='parquet'?'planks':'marble',fl[0],fl[1],r.x,r.y,r.x+r.w,r.y+r.d);
     else{ctx.fillStyle=fl[0];ctx.fillRect(a,b,w,d-b);const rr2=mulberry(o.i*13+5);for(let i=0;i<700;i++){ctx.fillStyle=rr2()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.06)';ctx.fillRect(a+rr2()*w,b+rr2()*(d-b),1.2,1.2);}}
+    {ctx.save();ctx.beginPath();ctx.rect(a,b,w,d-b);ctx.clip();
+      for(const fx of[.27,.73]){const[la,lb]=P(r.x+r.w*fx,r.y+r.d*.42,0),R0=r.w*.34*Z,gr=ctx.createRadialGradient(la,lb,0,la,lb,R0);gr.addColorStop(0,'rgba(255,250,232,.55)');gr.addColorStop(.6,'rgba(255,250,232,.2)');gr.addColorStop(1,'rgba(255,250,232,0)');
+        ctx.fillStyle=gr;ctx.save();ctx.translate(la,lb);ctx.scale(1,KY);ctx.translate(-la,-lb);ctx.fillRect(la-R0,lb-R0,R0*2,R0*2);ctx.restore();}
+      const[,wb]=P(0,r.y+r.d-46,0),lg=ctx.createLinearGradient(0,d,0,wb);lg.addColorStop(0,'rgba(255,255,255,.35)');lg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=lg;ctx.fillRect(a,wb,w,d-wb);ctx.restore();}
     if(arrOn('tappeto')&&o.k!=='shop'){const c=ctr(r),[ca,cb]=P(c.x,r.y+60,0);ctx.fillStyle='#8b2635';ctx.beginPath();ctx.ellipse(ca,cb,Math.min(70,r.w*.36)*Z,34*Z*KY,0,0,7);ctx.fill();ctx.strokeStyle='#e9c46a';ctx.lineWidth=2*Z;ctx.beginPath();ctx.ellipse(ca,cb,Math.min(62,r.w*.32)*Z,28*Z*KY,0,0,7);ctx.stroke();ctx.fillStyle='#d97706';ctx.beginPath();ctx.ellipse(ca,cb,12*Z,6*Z*KY,0,0,7);ctx.fill();}
     if(o.k==='sales'){const z=salesZone(),[za,zb]=P(z.x,z.y,0),[,zd]=P(0,z.y+z.d,0);ctx.fillStyle='rgba(31,174,87,.35)';rr(za,zb,z.w*Z,zd-zb,7*Z);ctx.fill();ctx.strokeStyle='#1fae57';ctx.lineWidth=2.2*Z;ctx.stroke();txt('INCASSO',za+z.w*Z/2,zd-7*Z,Math.max(7,7*Z),'#137a3c',null);}
     if(o.k==='shop'){const[sa,sb]=P(r.x+8,r.y+r.d-40,0),[,sd]=P(0,r.y+r.d-8,0);ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(sa,sb,(r.w-16)*Z,sd-sb);}}}
@@ -2096,7 +2101,8 @@ $('bSnd').onclick=()=>{initAudio();if(S.snd&&S.mus!==false){S.mus=false;toast('S
 window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){closeModal();return;}save();if(window.AndroidApp)window.AndroidApp.exit();};
 
 /* ---------------- AGGIORNAMENTI: all'apertura, se c'è una versione nuova, la propone ---------------- */
-const GAME_VER='2.2',GAME_NEWS=[
+const GAME_VER='2.2.1',GAME_NEWS=[
+  'Uffici più luminosi: pavimenti chiari, luci dal soffitto e di notte restano accesi come il capannone',
   'Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani',
   'Nuovo capo: le Divise, con il loro carrello e il Tunnel a vapore che le stira appese alle grucce',
   'Gli ospedali ora mandano anche i camici',
