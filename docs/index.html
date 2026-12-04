@@ -216,7 +216,7 @@ const XA=x=>x+G.EL,XR=x=>x+G.EL+G.ER;
 const CLCOL=['#f2c46d','#f29a8e','#9fd0ea','#c6b2f2','#a6dcb2','#f5b8d0','#b8e0f0','#e8d28f'];
 const JOBS={
   w_sort:{n:'Smistamento',src:'dockIn',sink:'bin',c:'#ff8a1f'},
-  w_wash:{n:'Lavaggio',src:'bin',sink:'washer',c:'#17b8a6'},
+  w_wash:{n:'Lavaggio',src:'bin',src2:'dockH',sink:'washer',c:'#17b8a6'},
   w_dry:{n:'Asciugatura',src:'washer',sink:'dryer',c:'#e5383b'},
   w_iron:{n:'Stiro',src:'dryer',sink:'line',c:'#8b5cf6'},
   w_pack:{n:'Imbustamento',src:'line',sink:'packer',c:'#ec4899'},
@@ -243,6 +243,7 @@ const UPG=[
   {k:'deliv',n:'Flotta consegne',ic:'truck',col:'#334155',b:80,max:8,d:l=>`Furgone da ${12+6*l} → ${12+6*(l+1)} pacchi`},
   {k:'belt',n:'Nastri veloci',ic:'bolt',col:'#475569',b:3000,max:8,d:l=>`Linea automatica +${l*25}% → +${(l+1)*25}%`,need:()=>isBuilt('a_sort')},
   {k:'price',n:'Tariffe premium',ic:'tag',col:'#1fae57',b:150,max:10,d:l=>`Guadagni +${l*15}% → +${(l+1)*15}%`},
+  {k:'contr',n:'Contratti nazionali',ic:'truck',col:'#b8860b',b:3e6,max:999,nocap:1,d:l=>`Catene in tutta Italia: guadagni +${l*25}% → +${(l+1)*25}%`,need:()=>G.mi===MAPS.length-1&&isBuilt('next')},
 ];
 const ICONS={
   stack:'<path d="M4 15h16M4 11h16M4 7h16M4 19h16"/>',
@@ -299,13 +300,13 @@ function mapSave(i){return S.maps[i]||(S.maps[i]={built:{},paid:{},U:{},first:tr
 const G={};
 const lv=k=>G.MS.U[k]||0;
 const pcap=()=>10+3*lv('cap'), pspd=()=>140+12*lv('spd');
-const wBatch=()=>6+2*lv('wcap'), wCycle=()=>6/(1+.3*lv('wspd'));
-const dBatch=()=>6+2*lv('dry'), dCycle=()=>7/(1+.3*lv('dry'));
+const wBatch=()=>6+2*lv('wcap'), wCycle=()=>6/(1+.3*lv('wspd'))/(rule('wash')||1);
+const dBatch=()=>6+2*lv('dry'), dCycle=()=>7/(1+.3*lv('dry'))/(rule('dry')||1);
 const lTravel=()=>3/(1+.3*lv('iron')), kTravel=()=>1.8/(1+.3*lv('pack'));
 const wkCap=()=>6+2*lv('staff')+2*offLv('hr'), wkSpd=()=>(110+12*lv('staff'))*(1+.08*offLv('hr'));
 const big=()=>!!G.MS.built.a_big,inLoad=()=>(8+3*lv('pickup'))*(big()?3:1), inSpd=()=>170+25*lv('pickup'), dockCap=()=>(40+10*lv('pickup'))*(big()?2:1);
 const outCap=()=>(12+6*lv('deliv'))*(G.MS.built.a_load?2:1), outSpd=()=>190+30*lv('deliv');
-const priceM=()=>(1+.15*lv('price'))*(1+.05*offLv('sales'));
+const priceM=()=>(1+.15*lv('price'))*(1+.05*offLv('sales'))*(1+.25*lv('contr'))*(1+.1*(S.stars||0));
 const isBuilt=id=>PRE.includes(id)||!!G.MS.built[id];
 const enabled=t=>isBuilt('bin_'+t)&&isBuilt('line_'+TYPES[t].line);
 const repStars=()=>clamp(Math.floor(G.MS.rep||1),1,5),repM=()=>1+.05*(repStars()-1);
@@ -329,6 +330,7 @@ function edgeTo(f,z){const c=ctr(z),cy=f.y+f.d/2;
 function mkStation(id){
   let st;
   if(id==='dockIn'){const z=R({x:70,y:298,w:170,d:84});st={id,k:'dockIn',zo:z,out:[],pOut:{x:z.x+8,y:z.y+6,w:z.w-16,d:40}};}
+  else if(id==='dockH'){const z=R({x:262,y:298,w:92,d:72});st={id,k:'dockH',zo:z,out:[],pOut:{x:z.x+8,y:z.y+6,w:z.w-16,d:34}};}
   else if(id==='dockOut'){const z=R({x:XR(590),y:298,w:160,d:84});st={id,k:'dockOut',zi:z,inQ:[],pIn:{x:z.x+10,y:z.y+8,w:z.w-20,d:38}};}
   else if(id==='store'){const a=R({x:XA(393),y:614,w:70,d:88}),arr=[],pile={x:a.x+4,y:a.y+2,w:a.w-8,d:32};
     st={id,k:'store',area:a,zi:R({x:XA(393),y:652,w:34,d:48}),zo:R({x:XA(429),y:652,w:34,d:48}),out:arr,inQ:arr,pOut:pile,pIn:pile};}
@@ -361,7 +363,7 @@ function addEntity(id,born){
   if(e&&born)e.born=now;
 }
 function pop(born,px,py,fn){const k=born?(now-born)/.5:1;if(k>=1){fn();return;}const q=Math.max(0,k)-1,e=Math.max(.01,1+2.70158*q*q*q+1.70158*q*q);const[a,b]=P(px,py,0);ctx.save();ctx.translate(a,b);ctx.scale(e,e);ctx.translate(-a,-b);fn();ctx.restore();}
-function indexKinds(){G.by={dockIn:[],bin:[],washer:[],dryer:[],line:[],packer:[],dockOut:[],store:[]};for(const s of G.stations)G.by[s.k].push(s);}
+function indexKinds(){G.by={dockIn:[],dockH:[],bin:[],washer:[],dryer:[],line:[],packer:[],dockOut:[],store:[]};for(const s of G.stations)G.by[s.k].push(s);}
 
 /* sequenza sblocchi per mappa */
 function seqFor(mi){
@@ -446,7 +448,8 @@ function buildWorld(mi){
   /* parete sud del capannone con il passaggio verso gli uffici, poi l'ala uffici */
   {const g0=G.M.mir?MW-XA(464):XA(392),g1=G.M.mir?MW-XA(392):XA(464);G.odoor=[g0,g1];G.walls.push({x:LY.wl,y:LY.bot,w:g0-LY.wl,d:LY.wt},{x:g1,y:LY.bot,w:LY.wr-g1,d:LY.wt});}
   G.walls.push({x:LY.wl,y:LY.obot,w:LY.wr-LY.wl,d:LY.wt});
-  G.stations.push(mkStation('dockIn'),mkStation('dockOut'),mkStation('store'));
+  if(G.MS.first&&mi>0)for(const id of STARTER)if(G.seq.some(o=>o.id===id))G.MS.built[id]=true;
+  G.stations.push(mkStation('dockIn'),mkStation('dockOut'),mkStation('store'));if(hasOsp(G.M))G.stations.push(mkStation('dockH'));
   G.cash={zone:R({x:XA(468),y:306,w:96,d:62}),amt:G.MS.cash||0};
   for(const id of PRE)addEntity(id);
   for(const id of G.seq.map(o=>o.id))if(G.MS.built[id])addEntity(id);
@@ -554,11 +557,14 @@ function wGo(w,st,zk,mode){w.tgt=st;w.mode=mode;const z=st[zk],c=ctr(z);w.path=f
 /* quando una fase è automatizzata, il suo addetto va ad aiutare dove c'è più lavoro arretrato */
 const AUTO_OF={w_sort:'a_sort',w_wash:'a_bags',w_dry:'a_nav',w_iron:'a_feed',w_pack:'a_pbelt',w_load:'a_load'};
 function jobFor(w){if(!G.MS.built[AUTO_OF[w.job]])return w.job;
-  for(let k=JOB_ORDER.length-1;k>=0;k--){const j=JOB_ORDER[k];let n=0;for(const s of G.by[JOBS[j].src])n+=s.out.length;if(n>=10)return j;}return w.job;}
+  /* i sacchi dell'ospedale non passano dai sacchi aerei: l'addetto lavaggio li porta sempre lui */
+  if(w.job==='w_wash'&&G.by.dockH&&G.by.dockH.some(s=>s.out.length))return w.job;
+  for(let k=JOB_ORDER.length-1;k>=0;k--){const j=JOB_ORDER[k];let n=0;for(const s of jobSrcs(JOBS[j]))n+=s.out.length;if(n>=10)return j;}return w.job;}
+const jobSrcs=J=>J.src2&&G.by[J.src2]&&G.by[J.src2].length?[...G.by[J.src],...G.by[J.src2]]:G.by[J.src];
 function wThink(w){
   if(!w.stack.length)w.cj=jobFor(w);
   const J=JOBS[w.cj||w.job],cap=wkCap();
-  const srcs=G.by[J.src].filter(s=>s.out.length&&sinkFor(s.out[s.out.length-1],J.sink));
+  const srcs=jobSrcs(J).filter(s=>s.out.length&&sinkFor(s.out[s.out.length-1],J.sink));
   const bestSrc=()=>{let b=null,bs=-1e9;for(const s of srcs){const c=ctr(s.zo);const sc=s.out.length*8-Math.hypot(c.x-w.x,c.y-w.y)/14;if(sc>bs){bs=sc;b=s;}}return b;};
   if(!w.stack.length){const s=bestSrc();if(s){wGo(w,s,'zo','pick');return;}
     if(Math.hypot(w.home.x-w.x,w.home.y-w.y)>20){w.path=findPath(w.x,w.y,w.home.x,w.home.y);w.st='home';}else{w.st='wait';w.wait=.7;}return;}
@@ -596,13 +602,13 @@ function vanMove(v,spd,dt){if(!v.path.length)return true;const t=v.path[0],dx=t.
 function updVanIn(cl,dt){
   const v=cl.van,dk=G.by.dockIn[0],dx=G.doorInX,spd=inSpd();
   switch(v.st){
-    case 'home':v.wait-=dt;if(v.wait<=0){const types=CLT[cl.kind].filter(t=>enabled(t));
-      if(types.length&&dk.out.length<dockCap()-4){v.cargo=[];const n=Math.round(inLoad()*(cl.big?1.6:1)*(G.ev&&G.ev.kind==='wedding'&&cl.kind==='rist'?2:1));for(let k=0;k<n;k++)v.cargo.push({t:wpick(types),s:0});
+    case 'home':v.wait-=dt;if(v.wait<=0){const types=CLT[cl.kind].filter(t=>enabled(t)),inf=cl.kind==='osp'&&G.by.dockH&&G.by.dockH.length,tg=inf?G.by.dockH[0]:dk;
+      if(types.length&&tg.out.length<dockCap()-4){v.cargo=[];const n=Math.round(inLoad()*(cl.big?1.6:1)*(G.ev&&((G.ev.kind==='wedding'&&cl.kind==='rist')||(G.ev.kind==='harvest'&&cl.kind==='az'))?2:1));for(let k=0;k<n;k++)v.cargo.push(inf?{t:wpick(types),s:1,inf:1}:{t:wpick(types),s:0});
         const side=Math.sign(v.x-dx)||1;v.path=[{x:dx+side*(78+cl.i*8),y:LY.laneIn}];v.st='go';v.rev=false;}else v.wait=1;}break;
     case 'go':if(vanMove(v,spd,dt)&&!G.dockBusy){G.dockBusy=v;v.path=[{x:dx,y:LY.laneIn},{x:dx,y:LY.park}];v.st='enter';}
       if(v.st==='enter')break;break;
     case 'enter':v.rev=v.path.length<=1;if(vanMove(v,spd*.7,dt)){v.st='unload';v.t=.2;v.rev=true;if(Math.hypot(v.x-G.player.x,v.y-G.player.y)<320)snd('horn');}break;
-    case 'unload':v.t-=dt;for(let g=0;v.t<=0&&g<12;g++){if(v.cargo.length){if(dk.out.length<dockCap()){const it=v.cargo.pop();it.a=G.ff?null:{x:v.x,y:v.y+24,z:16,t0:now};dk.out.push(it);v.t+=big()?.02:.06;}else{v.t=.3;break;}}
+    case 'unload':v.t-=dt;for(let g=0;v.t<=0&&g<12;g++){if(v.cargo.length){const tg=v.cargo[v.cargo.length-1].inf&&G.by.dockH.length?G.by.dockH[0]:dk;if(tg.out.length<dockCap()){const it=v.cargo.pop();it.a=G.ff?null:{x:v.x,y:v.y+24,z:16,t0:now};tg.out.push(it);v.t+=big()?.02:.06;}else{v.t=.3;break;}}
       else{v.path=[{x:dx,y:LY.laneIn},{x:cl.cx,y:LY.laneIn}];v.st='back';v.rev=false;break;}}break;
     case 'back':if(G.dockBusy===v&&v.path.length<=1)G.dockBusy=null;if(vanMove(v,spd,dt)){v.st='home';v.wait=big()?1.2:2.5;}break;
   }
@@ -622,7 +628,7 @@ function updVanOut(dt){
 }
 function depart(){if(G.ffS)G.ffS.vans=(G.ffS.vans||0)+1;
   const v=G.vanOut;let pay=0;for(const it of v.cargo)pay+=itemVal(it.t)*evMul(it.t);
-  const full=v.cargo.length>=outCap();G.combo=full?Math.min(10,(G.combo||0)+1):0;const cm=1+.1*G.combo;pay=Math.round(pay*cm);
+  const full=v.cargo.length>=outCap();G.combo=full?Math.min(10,(G.combo||0)+1):0;const cm=1+.1*G.combo;pay=Math.round(pay*cm*(1-wageCut()));
   G.cash.amt+=pay;earn(pay);const c=ctr(G.cash.zone);
   G.floats.push({x:c.x,y:c.y,z:30,s:'+'+fmt(pay)+' €',t0:now,col:'#7dffb0'});
   if(full&&G.combo>1){G.floats.push({x:v.x,y:v.y,z:60,s:'Furgone pieno! ×'+cm.toFixed(1),t0:now,col:'#ffb020'});snd('combo');}
@@ -633,7 +639,7 @@ function onLoaded(it){questHit('deliver',1,it.t);const o=G.order;if(!o||it.t!==o
   if(o.got>=o.need){G.cash.amt+=o.reward;earn(o.reward);questHit('order');repAdd(o.vip?.5:.25);toast('Ordine completato! +'+fmt(o.reward)+' €');confetti(60);snd('unlock');G.order=null;G.orderCD=50;}}
 
 /* ---------------- GUADAGNI E MISSIONI ---------------- */
-function earn(v){G.earnAcc=(G.earnAcc||0)+v;questHit('earn',v);}
+function earn(v){G.earnAcc=(G.earnAcc||0)+v;G.rAcc=(G.rAcc||0)+v;S.runE=(S.runE||0)+v;questHit('earn',v);}
 const QT=[
   {k:'deliver',b:10,n:N=>`Consegna ${N} pacchi`},
   {k:'wash',b:20,n:N=>`Lava ${N} capi`},
@@ -671,15 +677,18 @@ function checkAway(ms){if(ms<60000||modalOpen()||Date.now()-(G.awayAt||0)<10000)
   const rest=secs>sim&&PHASES.every(phaseOK)?secs-sim:0,rt=key=>((S1[key]||0)-(mark[key]||0))/tail,r={sort:rt('sort')};r.wash=Math.min(rt('wash'),r.sort);r.iron=Math.min(rt('iron'),r.wash);r.deliver=Math.min(rt('deliver'),r.iron);
   const sc=rt('deliver')>0?r.deliver/rt('deliver'):0;r.vans=rt('vans')*sc;const ext=key=>Math.round((S1[key]||0)+r[key]*rest);
   const money=Math.max(0,Math.round(S1.cash-cash0+(S1.cash-mark.cash)/tail*sc*rest));G.cash.amt=cash0+money;
+  const sedi=Math.round(sediRate()*secs/3600);if(sedi>0){G.cash.amt+=sedi;S.runE=(S.runE||0)+sedi;}G.rAcc=0;G.rT=0;
+  if(secs>=600&&money>0){const r=money/secs*3600;G.MS.rh=G.MS.rh?G.MS.rh*.7+r*.3:r;}
   const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),dur=[h?h+' h':'',m||!h?m+' min':''].filter(Boolean).join(' '),miss=PHASES.filter(q=>!phaseOK(q)).map(q=>q[2]);
   const num=v=>v.toLocaleString('it-IT'),rows=[['Capi smistati',ext('sort')],['Capi lavati',ext('wash')],['Capi stirati',ext('iron')],['Pacchi consegnati',ext('deliver')],['Furgoni partiti',ext('vans')],['Guasti',S1.broken||0],['Riparazioni e manutenzioni',(S1.fixed||0)+(S1.maint||0)]].filter(r=>r[1]>0);
+  if(sedi>0)rows.push(['Incasso delle altre sedi',fmt(sedi)+' €']);
   if(!rows.length&&money<1&&ocAdd<1){if(secs<300)return;
     openModal(`<h2>Bentornato!</h2><p>Mentre eri via (${dur}) la lavanderia è rimasta ferma: non c'era nessun addetto a portare avanti il lavoro.</p>
       <p class="sub">Assumi un addetto per ogni fase (smistamento, lavaggio, asciugatura, stiro, imbustamento e carico) oppure compra la linea automatica: lavorano anche quando il gioco è chiuso, fino a 3 ore.</p>
       <button class="btn wide" id="aw" data-nodismiss>Ho capito</button>`);$('aw').onclick=()=>{closeModal();save();};return;}
   openModal(`<h2>Bentornato!</h2><p>Sei stato via ${dur}${ms/1000>AWAY_MAX?' (la lavanderia lavora al massimo 3 ore senza di te)':''}. Intanto la lavanderia ha lavorato:</p>
     <ul class="aw">${rows.map(r=>`<li><span>${r[0]}</span><b>${num(r[1])}</b></li>`).join('')}</ul>
-    ${money>0?`<p>L'incasso di <b>${fmt(money)} €</b> ti aspetta alla <b>Cassa</b>.</p>`:'<p>Nessun furgone è partito, quindi non c\'è ancora incasso.</p>'}
+    ${money+sedi>0?`<p>L'incasso di <b>${fmt(money+sedi)} €</b> ti aspetta alla <b>Cassa</b>${cashier()?' (il cassiere lo sta già incassando)':''}.</p>`:'<p>Nessun furgone è partito, quindi non c\'è ancora incasso.</p>'}
     ${ocAdd>0?`<p>L'Ufficio commerciale ha incassato <b>${fmt(ocAdd)} €</b>: ti aspettano sulla sua scrivania.</p>`:''}
     ${(S1.broken||0)>0&&!G.techs.length?'<p class="sub">Alcune macchine si sono guastate e sono rimaste ferme: costruisci l\'Officina e assumi un manutentore.</p>':''}
     ${miss.length?`<p class="sub">Senza addetto né macchinario automatico queste fasi si sono fermate: ${miss.join(', ')}.</p>`:''}
@@ -687,12 +696,13 @@ function checkAway(ms){if(ms<60000||modalOpen()||Date.now()-(G.awayAt||0)<10000)
   $('aw').onclick=()=>{closeModal();save();};save();}
 
 /* ---------------- EVENTI A SORPRESA ---------------- */
-const evMul=t=>!G.ev?1:G.ev.kind==='rush'?2:G.ev.kind==='wedding'&&TYPES[t].k==='rist'?1.5:1;
+const evMul=t=>!G.ev?1:G.ev.kind==='rush'?2:G.ev.kind==='wedding'&&TYPES[t].k==='rist'?1.5:G.ev.kind==='harvest'&&t==='divise'?1.5:1;
 function startEvent(){const opts=['rush'],rist=G.clients.filter(c=>c.kind==='rist'),mach=[...G.by.washer.filter(s=>!s.tunnel),...G.by.dryer];
-  if(rist.length&&enabled('tovaglie'))opts.push('wedding','wedding');
+  if(rist.length&&enabled('tovaglie'))opts.push('wedding','wedding');if(rule('harvest')&&G.clients.some(c=>c.kind==='az')&&enabled('divise'))opts.push('harvest','harvest','harvest');
   const k=opts[Math.floor(Math.random()*opts.length)];
   if(k==='rush')G.ev={kind:k,left:45,tot:45,title:'Ora di punta! Le consegne valgono il doppio',short:'Ora di punta: consegne ×2',end:"Fine dell'ora di punta"};
-  else if(k==='wedding'){const c=rist[Math.floor(Math.random()*rist.length)];G.ev={kind:k,left:90,tot:90,cl:c,title:'Matrimonio da '+c.name+'! Tante tovaglie, pagate +50%',short:'Matrimonio: tovaglie +50%',end:'Il matrimonio è finito'};}
+  else if(k==='wedding'){const c=rist[Math.floor(Math.random()*rist.length)],ct=rule('court');G.ev={kind:k,left:90,tot:90,cl:c,title:(ct?'Banchetto a corte da ':'Matrimonio da ')+c.name+'! Tante tovaglie, pagate +50%',short:(ct?'Banchetto':'Matrimonio')+': tovaglie +50%',end:ct?'Il banchetto è finito':'Il matrimonio è finito'};}
+  else if(k==='harvest')G.ev={kind:k,left:90,tot:90,title:'Vendemmia! La cantina manda il doppio delle divise, pagate +50%',short:'Vendemmia: divise +50%',end:'Fine della vendemmia'};
   else{const st=mach[Math.floor(Math.random()*mach.length)];st.broken=true;st.fix=0;G.ev={kind:k,st,title:st.k==='washer'?'Lavatrice guasta! Fermati accanto per ripararla':'Essiccatoio guasto! Fermati accanto per ripararlo',short:st.k==='washer'?'Lavatrice guasta: riparala':'Essiccatoio guasto: riparalo'};}
   toast(G.ev.title);snd('event');}
 function updEvent(dt){
@@ -746,8 +756,8 @@ const AUTO=[
   {id:'a_load',n:'Carico automatico',c:100000,pad:{x:600,y:390,w:150,d:44,an:'R'},d:"I pacchi arrivano da soli in spedizione e il furgone ne carica il doppio."},
   {id:'a_big',n:'Grandi contratti',c:150000,pad:{x:250,y:388,w:130,d:44},d:"Camion più grandi e tariffe migliori: i clienti mandano il triplo della biancheria e pagano il 50% in più."},
 ];
-function autoSeq(mi){const m=MAPS[mi].mult;let prev=seqFor(mi).filter(o=>o.id!=='next').map(o=>o.id);
-  return AUTO.map(a=>{const o={id:a.id,n:a.n,cost:Math.round(a.c*m),req:prev,auto:1};prev=[a.id];return o;});}
+function autoSeq(mi){const m=MAPS[mi].mult,sq=seqFor(mi),ws=sq.filter(o=>/^(washer|dryer)_/.test(o.id)).map(o=>o.id);let prev=['w_iron'];
+  return AUTO.map(a=>{const o={id:a.id,n:a.n,cost:Math.round(a.c*m),req:a.id==='a_tunnel'?[...prev,...ws]:prev,auto:1};prev=[a.id];return o;});}
 const beltM=()=>1+.25*lv('belt');
 const XM=x=>G.M.mir?MW-x:x;
 const TUN_N=8,tunCyc=()=>Math.max(.45,wCycle()*.4),tunBatch=()=>wBatch()*2,tunOut=()=>Math.max(80,tunBatch()*3);
@@ -828,16 +838,17 @@ function updTunnel(st,dt){if(st.broken)return;
 /* ---------------- UFFICI ---------------- */
 /* ala uffici in fondo al capannone: Officina (manutentori e ricambi), Risorse umane, Commerciale (incassa), Amministrazione (potenziamenti) */
 const OFFS=[
-  {k:'shop',n:'Officina',c:250,col:'#f97316',d:l=>`${Math.ceil(l/2)} ${Math.ceil(l/2)>1?'manutentori':'manutentore'} e ${l} ${l>1?'ricambi':'ricambio'} in magazzino`},
+  {k:'shop',n:'Officina',c:250,col:'#f97316',d:l=>`${Math.ceil(l/2)} ${Math.ceil(l/2)>1?'manutentori':'manutentore'} e ${l} ${l>1?'ricambi':'ricambio'} in magazzino; stipendio ${(2.5*Math.ceil(l/2)).toString().replace('.',',')}% delle consegne`},
   {k:'hr',n:'Risorse umane',c:450,col:'#16a34a',d:l=>`Addetti più veloci (+${8*l}%) e più capienti (+${2*l} capi)`},
-  {k:'sales',n:'Ufficio commerciale',c:300,col:'#2563eb',d:l=>`Incassa ${fmt(.5*Math.pow(l,1.6)*60*G.M.mult*(1+comfort()))} €/min, tariffe +${5*l}%`},
-  {k:'admin',n:'Amministrazione',c:40,col:'#7c3aed',d:l=>`Potenziamenti fino al livello ${2*l+2}`},
+  {k:'sales',n:'Ufficio commerciale',c:300,col:'#2563eb',d:l=>`Incassa il ${Math.round(salesPct(l)*100)}% dei guadagni (${fmt(salesPct(l)*curRate()/60)} €/min), tariffe +${5*l}%`},
+  {k:'admin',n:'Amministrazione',c:40,col:'#7c3aed',d:l=>`Potenziamenti fino al livello ${2*l+2}${l>=3?' · il cassiere incassa da solo':l===2?' · al livello 3 arriva il cassiere':''}`},
 ];
 const OFFK={};OFFS.forEach((o,i)=>{o.i=i;OFFK[o.k]=o;});
 const OFF_MAX=5;
 const offLv=k=>G.MS.built['off_'+k]?clamp((G.MS.off&&G.MS.off[k])||1,1,OFF_MAX):0;
 const upCap=()=>{const l=offLv('admin');return l?2*l+2:0;};
-const salesRate=()=>{const l=offLv('sales');return l?.5*Math.pow(l,1.6)*G.M.mult*(1+comfort()):0;};
+const salesPct=l=>.025*l*(1+comfort());
+const salesRate=()=>{const l=offLv('sales');return l?salesPct(l)*curRate()/3600:0;};
 const salesCap=()=>salesRate()*1800;
 const techN=()=>{const l=offLv('shop');return l?Math.ceil(l/2):0;};
 const partCap=()=>offLv('shop');
@@ -862,7 +873,7 @@ const machF=st=>!(st.k==='dryer'||(st.k==='line'&&(st.key==='spugne'||st.key==='
 const brokeWord=st=>machF(st)?'guasta':'guasto';
 const partReady=st=>st.part!=='wait';
 const expressCost=()=>Math.round(30*G.M.mult);
-function wearAdd(st,w){if(st.broken)return;st.wear=(st.wear||0)+w;const p=st.wear>=45?(st.wear-45)/55*.22*w:st.wear>=10?.008*w:0;if(st.wear>=100||Math.random()<p)breakMachine(st);}
+function wearAdd(st,w){if(st.broken)return;w*=rule('wear')||1;st.wear=(st.wear||0)+w;const p=st.wear>=45?(st.wear-45)/55*.22*w:st.wear>=10?.008*w:0;if(st.wear>=100||Math.random()<p)breakMachine(st);}
 function breakMachine(st){st.broken=true;st.fix=0;st.part=null;
   if(Math.random()<.35){if((G.MS.parts||0)>0){G.MS.parts--;st.part='stock';}else{st.part='wait';st.partT=rnd(40,80);}}
   if(G.ffS)G.ffS.broken=(G.ffS.broken||0)+1;
@@ -1002,7 +1013,8 @@ function simFactory(dt){
   for(const o of G.auto){if(o.kind==='belt')updConv(o,dt);else if(o.kind==='bags')updBags(o,dt);else if(o.kind==='nav')updNav(o,dt);}
   for(const w of G.workers)updWorker(w,dt);
   updParts(dt);for(const t of G.techs)updTech(t,dt);
-  if(offLv('sales'))G.MS.oc=Math.min(salesCap(),(G.MS.oc||0)+salesRate()*dt);
+  if(offLv('sales')){const a=salesRate()*dt,o0=G.MS.oc||0;G.MS.oc=Math.min(salesCap(),o0+a);S.runE=(S.runE||0)+(G.MS.oc-o0);}
+  rateTick(dt);
   for(const c of G.clients)updVanIn(c,dt);
   updVanOut(dt);
 }
@@ -1016,6 +1028,7 @@ function update(dt){
   p.x=clamp(p.x,10,MW-10);p.y=clamp(p.y,8,MH-10);
 
   simFactory(dt);
+  sediTick(dt);cashierTick(dt);
   // trasferimenti giocatore
   p.xt-=dt;
   const sto=G.by.store[0],onSto=sto&&(inR(p.x,p.y,sto.zi,1)||inR(p.x,p.y,sto.zo,1));p.stoT=onSto?(p.stoT||0)+dt:0;
@@ -1073,7 +1086,7 @@ function update(dt){
 
 /* ---------------- GUIDA ---------------- */
 const TIPS_S=['Smista nel carrello giusto','Carica in lavatrice',"Metti nell'essiccatoio",'Stira sulla linea giusta',"Imbusta nell'imbustatrice",'Carica sul furgone in spedizione'];
-const TIPS_SRC={dockIn:'Ritira la biancheria sporca al ricevimento',bin:'Prendi i capi smistati dal carrello',washer:'Svuota la lavatrice',tunnel:'Prendi i capi lavati dalla lavacontinua',dryer:"Svuota l'essiccatoio",line:'Prendi i capi stirati',packer:'Prendi i pacchi pronti',store:'Riprendi la roba dal deposito'};
+const TIPS_SRC={dockH:'Prendi i sacchi dell\'ospedale: vanno dritti in lavatrice',dockIn:'Ritira la biancheria sporca al ricevimento',bin:'Prendi i capi smistati dal carrello',washer:'Svuota la lavatrice',tunnel:'Prendi i capi lavati dalla lavacontinua',dryer:"Svuota l'essiccatoio",line:'Prendi i capi stirati',packer:'Prendi i pacchi pronti',store:'Riprendi la roba dal deposito'};
 const KIND_FOR=['bin','washer','dryer','line','packer','dockOut'];
 function computeGuide(){
   G.stuck=false;const p=G.player;let tgt=null,tip='',col=null;const d=r=>{const c=ctr(r);return Math.hypot(c.x-p.x,c.y-p.y);};
@@ -1092,16 +1105,16 @@ function computeGuide(){
       else{let nb=null,nd=1e9;for(const s of G.by[KIND_FOR[it.s]])if(accepts(s,it)){const dd=d(s.zi);if(dd<nd){nd=dd;nb=s;}}tgt=nb?nb.zi:null;tip=full[0].toUpperCase()+full.slice(1)+' e deposito pieno: aspetta che si liberino';}}
     G.guide=tgt;G.tip=tip;G.tipCol=col;return;}
   if(!G.techs.length){let bb=null,bdd=1e9;for(const s of G.stations)if(s.broken&&partReady(s)){const dd=d(s.foot);if(dd<bdd){bdd=dd;bb=s;}}if(bb){tgt=bb.zo||bb.zi;tip=machName(bb)+' '+brokeWord(bb)+': fermati accanto per ripararl'+(machF(bb)?'a':'o');col='#ef4444';}}
-  if(!tgt&&offLv('sales')&&(G.MS.oc||0)>=Math.max(unit*3,salesCap()*.25)){tgt=salesZone();tip='Ritira l\'incasso dell\'ufficio commerciale';col='#1fae57';}
+  if(!tgt&&!cashier()&&offLv('sales')&&(G.MS.oc||0)>=Math.max(unit*3,salesCap()*.25)){tgt=salesZone();tip='Ritira l\'incasso dell\'ufficio commerciale';col='#1fae57';}
   if(!tgt&&G.gold){tgt={x:G.gold.x-12,y:G.gold.y-12,w:24,d:24};tip="Capo d'oro! Raccoglilo per la piega perfetta";col='#f5c518';}
-  if(!tgt&&G.cash.amt>=unit){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
+  if(!tgt&&!cashier()&&G.cash.amt>=unit){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
   if(!tgt){let best=null,bd=1e9;for(const pd of G.pads){if(S.money>=pd.cost-(G.MS.paid[pd.id]||0)){const dd=d(pd.rect);if(dd<bd){bd=dd;best=pd;}}}
     if(best){tgt=best.rect;tip='Sblocca: '+best.n;col='#1fae57';}}
   if(!tgt&&p.stack.length<pcap()){
-    for(const k of ['packer','line','dryer','washer','bin','store','dockIn']){let found=null;
+    for(const k of ['packer','line','dryer','washer','dockH','bin','store','dockIn']){let found=null;
       let fi=-1;for(const s of G.by[k]){if(!s.out.length)continue;const i=k==='store'?(wantPick(p,s.out[s.out.length-1])?s.out.length-1:-1):usefulIdx(p,s);if(i>=0){found=s;fi=i;break;}}
       if(found){tgt=found.zo;tip=TIPS_SRC[found.tunnel?'tunnel':k];col=TYPES[found.out[fi].t].c;break;}}}
-  if(!tgt&&G.cash.amt>0){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
+  if(!tgt&&!cashier()&&G.cash.amt>0){tgt=G.cash.zone;tip='Raccogli i guadagni alla cassa';col='#1fae57';}
   G.guide=tgt;G.tip=tip;G.tipCol=col;
 }
 
@@ -1110,7 +1123,7 @@ let lastTip='',lastCol='',lastMon=0,lastCarry='';
 const STATE_ADJ=[['sporche','sporchi'],['smistate','smistati'],['bagnate','bagnati'],['asciutte','asciutti'],['stirate','stirati'],['imbustate','imbustati']];
 function destName(g){switch(g.s){case 0:return['carrello '+TYPES[g.t].n,'carrello pieno'];case 1:return tunnelSt()?['lavacontinua','lavacontinua piena']:['lavatrice','lavatrici piene'];case 2:return['essiccatoio','essiccatoi pieni'];
   case 3:return TYPES[g.t].line==='spugne'?['piegaspugne','piegaspugne pieno']:TYPES[g.t].line==='divise'?['piegaabiti','piegaabiti pieno']:[LINES[TYPES[g.t].line].n.toLowerCase(),'linea piena'];case 4:return['imbustatrice','imbustatrici piene'];default:return['furgone','spedizione piena'];}}
-function itemPhrase(it){const m=it.t==='tovaglioli';return(m?'i ':'le ')+TYPES[it.t].n.toLowerCase()+' '+STATE_ADJ[it.s][m?1:0];}
+function itemPhrase(it){if(it.inf&&it.s===1)return "i sacchi dell'ospedale";const m=it.t==='tovaglioli';return(m?'i ':'le ')+TYPES[it.t].n.toLowerCase()+' '+STATE_ADJ[it.s][m?1:0];}
 function destIn(it){switch(it.s){case 0:return 'nel carrello '+TYPES[it.t].n;case 1:return tunnelSt()?'nella lavacontinua':'in lavatrice';case 2:return "nell'essiccatoio";
   case 3:return TYPES[it.t].line==='spugne'?'nel piegaspugne':TYPES[it.t].line==='divise'?'nel piegaabiti':'sulla '+LINES[TYPES[it.t].line].n.toLowerCase();case 4:return "nell'imbustatrice";default:return 'sul furgone in spedizione';}}
 function freeFor(it){let r=0;for(const s of G.by[KIND_FOR[it.s]])if(accepts(s,it))r+=Math.max(0,room(s));return r;}
@@ -1125,7 +1138,7 @@ function hud(){
        const m=g.t==='tovaglioli',w=document.createElement('span');w.textContent=`${g.n} ${TYPES[g.t].n} ${STATE_ADJ[g.s][m?1:0]} → `;d.append(w);
        const dst=document.createElement('span'),dn=destName(g);dst.textContent=g.free?dn[0]:dn[1];if(!g.free)dst.className='full';d.append(dst);L.append(d);}
      if(rows.length>4){const d=document.createElement('div');d.textContent='e altri '+rows.slice(4).reduce((a,g)=>a+g.n,0);L.append(d);}}}
-  const aff=UPG.some(u=>(!u.need||u.need())&&lv(u.k)<Math.min(u.max,upCap())&&S.money>=upCost(u,lv(u.k)));$('upDot').classList.toggle('on',aff);
+  const aff=UPG.some(u=>(!u.need||u.need())&&lv(u.k)<Math.min(u.max,u.nocap?u.max:upCap())&&S.money>=upCost(u,lv(u.k)));$('upDot').classList.toggle('on',aff);
   $('mapDot').classList.toggle('on',S.maxMap>G.mi&&!(S.maps[S.maxMap]&&S.maps[S.maxMap].visited));
   if(G.tip!==lastTip||G.tipCol!==lastCol){const el=$('tip');el.textContent=G.tip;if(G.tip&&G.tipCol){const i=document.createElement('i');i.style.background=G.tipCol;el.prepend(i);}lastTip=G.tip;lastCol=G.tipCol;}
   if(S.money>lastMon+.5){const m=$('money');m.classList.remove('bump');void m.offsetWidth;m.classList.add('bump');}lastMon=S.money;
@@ -1202,7 +1215,7 @@ function itemSprite(t,s){const key=ZOOM*DPR;if(SPRK!==key){SPR={};SPRK=key;}cons
   const T=TYPES[t],th=s===5?9:T.th,sw=T.w*ZOOM,sd=12*KY*ZOOM,st=th*KZ*ZOOM,p=2,w=sw+p*2,h=sd+st+p*2;
   const c=document.createElement('canvas');c.width=Math.ceil(w*DPR);c.height=Math.ceil(h*DPR);const g=c.getContext('2d');g.scale(DPR,DPR);
   paintItem(g,p,p,sw,sd,st,t,s,ZOOM);return SPR[k]={c,w:c.width/DPR,h:c.height/DPR,p};}
-function drawItem(it,x,y,z,s=it.s){const T=TYPES[it.t],o=itemSprite(it.t,s);const[sx,sy]=P(x-T.w/2,y-6,z+(s===5?9:T.th));ctx.drawImage(o.c,Math.round((sx-o.p)*DPR)/DPR,Math.round((sy-o.p)*DPR)/DPR,o.w,o.h);}
+function drawItem(it,x,y,z,s=it.s){if(it.inf&&s===1){drawSack(x,y,z+1);return;}const T=TYPES[it.t],o=itemSprite(it.t,s);const[sx,sy]=P(x-T.w/2,y-6,z+(s===5?9:T.th));ctx.drawImage(o.c,Math.round((sx-o.p)*DPR)/DPR,Math.round((sy-o.p)*DPR)/DPR,o.w,o.h);}
 function drawAt(it,p){let x=p.x,y=p.y,z=p.z;
   if(it.a){const k=(now-it.a.t0)/FLY;if(k>=1||k<0)it.a=null;else{const e=k*k*(3-2*k);x=lerp(it.a.x,x,e);y=lerp(it.a.y,y,e);z=lerp(it.a.z,z,e)+Math.sin(Math.PI*k)*34;}}
   drawItem(it,x,y,z);}
@@ -1825,6 +1838,7 @@ function paintFloor(x0,y0,x1,y1){const T=G.T,cf=cSel('floor'),Z=ZOOM,kind=cf.kin
   for(const o of G.auto)if(o.kind==='nav')navRails(o);
   const dIn=G.by.dockIn[0],dOut=G.by.dockOut[0];hazard(dIn.zo,'RICEVIMENTO SPORCO');hazard(dOut.zi,'SPEDIZIONE');
   {const[a2,b2]=P(dOut.pIn.x-2,dOut.pIn.y-2,0),[,b3]=P(0,dOut.pIn.y+dOut.pIn.d+2,0);ctx.fillStyle='#c79a63';ctx.fillRect(a2,b2,(dOut.pIn.w+4)*Z,b3-b2);ctx.fillStyle='#a87c48';for(let k=0;k<4;k++)ctx.fillRect(a2,b2+(b3-b2)*(k/3)-1*Z,(dOut.pIn.w+4)*Z,2*Z);ctx.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<6;k++)ctx.fillRect(a2+k*(dOut.pIn.w+4)*Z/5,b2,1*Z,b3-b2);}
+  for(const st of G.by.dockH||[]){const z=st.zo,[a2,b2]=P(z.x,z.y,0),[,b3]=P(0,z.y+z.d,0);ctx.fillStyle='rgba(220,38,38,.16)';rr(a2,b2,z.w*Z,b3-b2,6*Z);ctx.fill();ctx.strokeStyle='#dc2626';ctx.setLineDash([5*Z,4*Z]);ctx.lineWidth=2*Z;ctx.stroke();ctx.setLineDash([]);txt('SACCHI OSPEDALE',a2+z.w*Z/2,b3-7*Z,Math.max(6,6.2*Z),'#b91c1c',null);}
   {const z=G.cash.zone,[a2,b2]=P(z.x,z.y,0),[,b3]=P(0,z.y+z.d,0);ctx.fillStyle='rgba(31,174,87,.35)';rr(a2,b2,z.w*Z,b3-b2,8*Z);ctx.fill();ctx.strokeStyle='#1fae57';ctx.lineWidth=2.5*Z;ctx.stroke();txt('CASSA',a2+z.w*Z/2,b3-8*Z,Math.max(8,9*Z),'#137a3c',null);}
   for(const st of G.stations){if(st.k==='bin')drawZone(st.zi,'both',TYPES[st.t].c+'cc');else if(st.k==='store')drawStoreFloor(st);else if(st.zi&&st.zo){drawZone(st.zi,'in');drawZone(st.zo,'out');}}
   for(const w of G.workers){const[a2,b2]=P(w.home.x,w.home.y,0);ctx.fillStyle=JOBS[w.job].c+'2e';ctx.beginPath();ctx.ellipse(a2,b2,15*Z,7*Z,0,0,7);ctx.fill();}}
@@ -1909,11 +1923,13 @@ function render(){
       case 'line':add(f.y+f.d,()=>{pop(st.born,f.x+f.w/2,f.y+f.d,()=>drawLine(st));drawBroken(st);});break;
       case 'packer':add(f.y+f.d,()=>{pop(st.born,f.x+f.w/2,f.y+f.d,()=>drawPacker(st));drawBroken(st);});break;
       case 'dockIn':add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));break;
+      case 'dockH':add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));break;
       case 'dockOut':add(st.pIn.y+st.pIn.d,()=>drawPile(st.inQ,st.pIn));break;
       case 'store':add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));continue;}
     if(st.pIn&&st.inQ&&st.k!=='dockOut')add(st.pIn.y+st.pIn.d,()=>drawPile(st.inQ,st.pIn));
     if(st.pOut&&st.k!=='bin'&&st.k!=='dockIn')add(st.pOut.y+st.pOut.d,()=>drawPile(st.out,st.pOut));
   }
+  if(cashier()){const z=G.cash.zone;add(z.y+4,()=>clerkDraw('admin',{x:z.x+z.w-30,y:z.y+14,w:18,d:0}));}
   {const z=G.cash.zone,n=Math.min(36,Math.ceil(G.cash.amt/(4*G.M.mult)));if(n>0)add(z.y+z.d*.5,()=>{const r={x:z.x+14,y:z.y+8,w:z.w-28,d:z.d*.45};for(let i=0;i<n;i++){const p=pileSlot(r,i);drawBill(p.x,p.y,p.z*.7);}});}
   for(const o of G.auto)addAuto3D(o,add);
   addOffices3D(add);
@@ -1995,34 +2011,37 @@ function modalIntro(){
   <button class="btn wide" id="go" data-nodismiss>Inizia il turno</button>`);
   $('go').onclick=()=>{S.intro=true;save();closeModal();initAudio();};
 }
-function upgRows(){const cap=upCap();return UPG.filter(u=>!u.need||u.need()).map(u=>{const l=lv(u.k),mx=l>=u.max,lk=!mx&&l>=cap,c=mx?0:upCost(u,l);
+function upgRows(){const cap=upCap();return UPG.filter(u=>!u.need||u.need()).map(u=>{const l=lv(u.k),mx=l>=u.max,lk=!mx&&!u.nocap&&l>=cap,c=mx?0:upCost(u,l);
   return`<div class="row"><div class="ic" style="background:${u.col}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[u.ic]}</svg></div>
-  <div><div class="rn">${u.n} <span class="lv">Liv. ${l}/${u.max}</span></div><div class="rd">${mx?'Livello massimo raggiunto':lk?'Per salire migliora l\'Amministrazione al livello '+Math.ceil((l-1)/2):u.d(l)}</div></div>
+  <div><div class="rn">${u.n} <span class="lv">Liv. ${l}${u.nocap?'':'/'+u.max}</span></div><div class="rd">${mx?'Livello massimo raggiunto':lk?'Per salire migliora l\'Amministrazione al livello '+Math.ceil((l-1)/2):u.d(l)}</div></div>
   <button class="btn" data-u="${u.k}" ${mx||lk||S.money<c?'disabled':''}>${mx?'Max':lk?'Bloccato':fmt(c)+' €'}</button></div>`;}).join('');}
 function modalUpg(){
   if(!offLv('admin')){openModal(`<h2>Potenziamenti</h2><p>Prima costruisci l'<b>Amministrazione</b> negli uffici, in fondo al capannone: è lei che approva gli acquisti.</p><p class="sub">Più la migliori, più alti sono i livelli che puoi comprare.</p><button class="btn wide" id="ok">Ho capito</button>`);$('ok').onclick=closeModal;return;}
   openModal(`<div class="mh"><h2>Potenziamenti</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div><p class="sub">${esc(G.M.n)} · hai ${fmt(S.money)} €</p><div id="ul">${upgRows()}</div>`);
   $('cx').onclick=closeModal;
   mcard.onclick=e=>{const b=e.target.closest('[data-u]');if(!b||b.disabled)return;const u=UPG.find(x=>x.k===b.dataset.u),l=lv(u.k),c=upCost(u,l);
-    if(S.money>=c&&l<u.max&&l<upCap()){const tb=[wTier(),dTier(),iTier(),kTier()];S.money-=c;G.MS.U[u.k]=l+1;snd('buy');const ta=[wTier(),dTier(),iTier(),kTier()];
+    if(S.money>=c&&l<u.max&&(u.nocap||l<upCap())){const tb=[wTier(),dTier(),iTier(),kTier()];S.money-=c;G.MS.U[u.k]=l+1;snd('buy');const ta=[wTier(),dTier(),iTier(),kTier()];
     ['washer','dryer','line','packer'].forEach((k,i)=>{if(ta[i]>tb[i]){for(const st of G.by[k])st.born=now;toast({washer:'Lavatrici',dryer:'Essiccatoi',line:'Linee di stiro',packer:'Imbustatrici'}[k]+' migliorate: '+'★'.repeat(ta[i]));}});if(u.k==='crew'){const nw=mkWorker(JOB_ORDER[l],true);nw.born=now;G.workers.push(nw);toast('Nuovo addetto: '+JOBS[JOB_ORDER[l]].n);}save();mcard.querySelector('.sub').textContent=`${G.M.n} · hai ${fmt(S.money)} €`;$('ul').innerHTML=upgRows();}};
 }
 function mapProg(i){const ms=mapSave(i),seq=seqFor(i);const b=seq.filter(o=>PRE.includes(o.id)||ms.built[o.id]).length;return Math.round(b/seq.length*100);}
 function modalMaps(){
   const rows=MAPS.map((m,i)=>{const T=THEMES[m.th],lock=i>S.maxMap,ms=S.maps[i],done=ms&&ms.built.next,cur=i===G.mi;
-    const st=lock?'Bloccata: completa la sede precedente':done?'Completata':cur?`Sede attuale · ${mapProg(i)}%`:ms?`In corso · ${mapProg(i)}%`:'Da aprire';
+    const sr=!cur&&ms?sedeRate(i):0,st=(lock?'Bloccata: completa la sede precedente':done?'Completata':cur?`Sede attuale · ${mapProg(i)}%`:ms?`In corso · ${mapProg(i)}%`:'Da aprire')+(sr>0?` · rende ${fmt(sr)} €/h (${Math.round(sedeShare(ms)*100)}%)`:'');
     return`<div class="mapc"><div class="sw" style="background:${T.g}"><i></i><b style="background:${T.acc}"></b></div><div><div class="rn">${esc(m.n)}</div><div class="rd">${st} · guadagni ×${fmt(m.mult)}</div></div>
     <button class="btn ${cur?'sec':''}" data-m="${i}" ${lock||cur?'disabled':''}>${cur?'Qui':'Vai'}</button></div>`;}).join('');
-  openModal(`<div class="mh"><h2>Sedi</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div><p class="sub">Completa una sede per aprire la successiva: più clienti, più macchinari, guadagni più alti.</p>${rows}`);
+  const fr=trophyDone()?`<div class="row"><div class="ic" style="background:#b8860b">★</div><div><div class="rn">Franchising${S.stars?' · '+S.stars+' stelle':''}</div><div class="rd">Vendi la catena e riparti con +${starsFor(S.runE||0)} stelle (+10% di incassi ciascuna)</div></div><button class="btn" id="bfr">Apri</button></div>`:S.stars?`<p class="sub">★ ${S.stars} stelle di franchising: incassi +${S.stars*10}%</p>`:'';
+  openModal(`<div class="mh"><h2>Sedi</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div><p class="sub">Completa una sede per aprire la successiva. Le sedi che lasci continuano a lavorare: rendono il 30% del loro incasso, fino al 100% con tutta la linea automatica. Altre sedi ora: ${fmt(sediRate())} €/h.</p>${fr}${rows}`);
   $('cx').onclick=closeModal;
-  mcard.onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled)return;goMap(+b.dataset.m);};
+  mcard.onclick=e=>{if(e.target.closest('#bfr')){modalFranchise();return;}const b=e.target.closest('[data-m]');if(!b||b.disabled)return;goMap(+b.dataset.m);};
 }
-function goMap(i){save();S.cur=i;mapSave(i).visited=true;buildWorld(i);closeModal();toast('Benvenuto a '+MAPS[i].n);save();}
+function goMap(i){save();S.cur=i;mapSave(i).visited=true;buildWorld(i);closeModal();toast('Benvenuto a '+MAPS[i].n);save();siteNews();}
 function modalNext(){const n=MAPS[G.mi+1];
   openModal(`<h2>Nuova sede sbloccata!</h2><p>Hai aperto <b>${esc(n.n)}</b>: più clienti, più macchinari e guadagni ×${fmt(n.mult)}.</p><p class="sub">Puoi tornare qui quando vuoi dal menu Sedi.</p>
   <button class="btn wide" id="gn" data-nodismiss>Trasferisciti a ${esc(n.n)}</button><button class="btn sec wide" id="st">Resta qui</button>`);
   $('gn').onclick=()=>goMap(G.mi+1);$('st').onclick=closeModal;}
-function modalTrophy(){openModal(`<h2>Re del Bucato!</h2><p>Hai completato tutte le sedi: la tua lavanderia industriale serve hotel, ristoranti, ospedali, aziende e palestre dalla collina al mare.</p><p class="sub">Continua a giocare per far crescere i guadagni.</p><button class="btn wide" id="ok">Evviva</button>`);$('ok').onclick=closeModal;}
+function modalTrophy(){openModal(`<h2>Re del Bucato!</h2><p>Hai completato tutte le sedi: la tua lavanderia industriale serve hotel, ristoranti, ospedali, aziende e palestre dalla collina al mare.</p>
+  <ul class="news"><li>Nei <b>Potenziamenti</b> ci sono i <b>Contratti nazionali</b>: senza limite, ognuno +25% di guadagni.</li><li>Dal menu <b>Sedi</b> puoi vendere in <b>Franchising</b>: riparti dalla prima sede con stelle che aumentano per sempre gli incassi.</li></ul>
+  <button class="btn wide" id="ok">Evviva</button>`);$('ok').onclick=closeModal;}
 
 /* ---------------- PERSONALIZZA ---------------- */
 const CTABS=[['marchio','Marchio'],['capannone','Capannone'],['uffici','Uffici'],['divise','Divise'],['furgoni','Furgoni'],['decorazioni','Decorazioni']];
@@ -2072,23 +2091,27 @@ function modalCust(tab){if(tab)custTab=tab;const c=cust(),keep=modalOpen()&&$('c
     if(cat.k==='arr')c.deco[key]=true;else if(cat.multi)c.deco[id]=true;else c.sel[k]=id;custChanged();modalCust();};}
 /* ---------------- NEGOZIO: pacchetti di soldi con Stripe ---------------- */
 const PACKS=[
-  {id:'50k',n:'Valigetta',amt:5e4,eur:'0,99 €',url:'https://buy.stripe.com/bJeaEYdjT8AM7bl7Ez3wQ07',h:'e420f32ea947cc8c02762aa1f0d3074de3c2f4726a2682e0499aed5507e30ef9'},
-  {id:'200k',n:'Cassaforte',amt:2e5,eur:'1,99 €',url:'https://buy.stripe.com/9B6eVe2Ff7wI67h0c73wQ08',h:'666588fc4ed545f1ed824ef5d1bdb854491aa2203ab918ee3e52edd1b45485b1',tag:'4 volte la valigetta'},
-  {id:'500k',n:'Caveau',amt:5e5,eur:'3,99 €',url:'https://buy.stripe.com/9B6dRa6VvbMYcvFaQL3wQ09',h:'9101b4e5728eb45e0f1e8b7aa6fa5f901330d557724eed365c8f0c73ee9a7e0a',tag:'10 volte la valigetta'},
-  {id:'5m',n:'Banca',amt:5e6,eur:'9,99 €',url:'https://buy.stripe.com/4gM28s0x7bMYfHR1gb3wQ0a',h:'becfb609fec609f59a8d4b3ee98aca817cfd1a58b201fafb5968f920f117e652',tag:'Il più conveniente'}];
+  {id:'50k',n:'Valigetta',ore:2,eur:'0,99 €',url:'https://buy.stripe.com/bJeaEYdjT8AM7bl7Ez3wQ07',h:'e420f32ea947cc8c02762aa1f0d3074de3c2f4726a2682e0499aed5507e30ef9'},
+  {id:'200k',n:'Cassaforte',ore:8,eur:'1,99 €',url:'https://buy.stripe.com/9B6eVe2Ff7wI67h0c73wQ08',h:'666588fc4ed545f1ed824ef5d1bdb854491aa2203ab918ee3e52edd1b45485b1'},
+  {id:'500k',n:'Caveau',ore:24,eur:'3,99 €',url:'https://buy.stripe.com/9B6dRa6VvbMYcvFaQL3wQ09',h:'9101b4e5728eb45e0f1e8b7aa6fa5f901330d557724eed365c8f0c73ee9a7e0a',tag:'Il più conveniente'},
+  {id:'5m',n:'Banca',ore:40,eur:'9,99 €',url:'https://buy.stripe.com/4gM28s0x7bMYfHR1gb3wQ0a',h:'becfb609fec609f59a8d4b3ee98aca817cfd1a58b201fafb5968f920f117e652',tag:'La scorta più grande'}];
+/* un pacchetto vale le ore di incasso della tua catena adesso: sede attuale, ufficio commerciale e altre sedi */
+const packAmt=p=>Math.max(1000,Math.round(p.ore*totRate()));
 const BILLS='<svg width="26" height="26" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="5" width="26" height="15" rx="3" fill="#137a3c"/><rect x="3" y="2" width="26" height="15" rx="3" fill="#bff2d2"/><circle cx="16" cy="9.5" r="4" fill="#1fae57"/></svg>';
 function modalShop(){openModal(`<div class="mh"><h2>Negozio</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div><p class="sub">Soldi extra per comprare prima macchinari, linea automatica e personalizzazioni.</p>
-  ${PACKS.map(p=>`<div class="row pk"><div class="ic">${BILLS}</div><div><div class="rn">+${fmt(p.amt)} €</div><div class="rd">${p.n}${p.tag?' · <b>'+p.tag+'</b>':''}</div></div><button class="btn" data-pk="${p.id}">${p.eur}</button></div>`).join('')}
-  <p class="sub">Paghi sulla pagina sicura di Stripe. Finito il pagamento torni nel gioco e i soldi arrivano da soli.</p>`);
-  $('cx').onclick=closeModal;mcard.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const p=PACKS.find(x=>x.id===b.dataset.pk);save();b.disabled=true;b.textContent='Apro Stripe…';location.href=p.url;};}
+  ${PACKS.map(p=>`<div class="row pk"><div class="ic">${BILLS}</div><div><div class="rn">${p.ore} ore di incasso</div><div class="rd">+${fmt(packAmt(p))} € · ${p.n}${p.tag?' · <b>'+p.tag+'</b>':''}</div></div><button class="btn" data-pk="${p.id}">${p.eur}</button></div>`).join('')}
+  <p class="sub">Ogni pacchetto vale le ore di incasso della tua lavanderia adesso (${fmt(totRate())} € all'ora): più cresci, più vale. Paghi sulla pagina sicura di Stripe; finito il pagamento torni nel gioco e i soldi arrivano da soli.</p>`);
+  $('cx').onclick=closeModal;mcard.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const p=PACKS.find(x=>x.id===b.dataset.pk);S.quote={id:p.id,amt:packAmt(p),t:Date.now()};save();b.disabled=true;b.textContent='Apro Stripe…';location.href=p.url;};}
 async function claimPack(){const q=new URLSearchParams(location.search),pk=q.get('pacchetto')||'',k=q.get('k')||'',sid=q.get('session_id')||'';
   try{history.replaceState(null,'',location.pathname);}catch(e){}
   const pack=PACKS.find(p=>p.id===pk);let ok=false;
   try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pk+':'+k));ok=!!pack&&[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')===pack.h;}catch(e){}
   if(!ok||!/^cs_(live|test)_[A-Za-z0-9]+$/.test(sid)){openModal(`<h2>Pacchetto non riconosciuto</h2><p>Il collegamento di ritorno dal pagamento non è valido, quindi non ho aggiunto soldi.</p><p class="sub">Se hai pagato davvero, scrivi a chi ti ha dato il gioco con la ricevuta di Stripe.</p><button class="btn wide" id="ok">Ho capito</button>`);$('ok').onclick=closeModal;return;}
   S.paid=Array.isArray(S.paid)?S.paid:[];if(S.paid.includes(sid)){toast('Questo pacchetto è già stato accreditato');return;}
-  S.paid.push(sid);S.money+=pack.amt;S.intro=true;save();hud();confetti(90);
-  openModal(`<h2>Grazie!</h2><p>Sono arrivati <b>${fmt(pack.amt)} €</b> nella tua lavanderia.</p><button class="btn wide" id="ok">Evviva</button>`);$('ok').onclick=()=>{closeModal();initAudio();snd('cash');};}
+  /* vale l'importo mostrato nel negozio prima del pagamento (se è recente), altrimenti le ore di incasso di adesso */
+  const qt=S.quote,amt=qt&&qt.id===pack.id&&Date.now()-qt.t<6*3600e3?qt.amt:packAmt(pack);delete S.quote;
+  S.paid.push(sid);S.money+=amt;S.intro=true;save();hud();confetti(90);
+  openModal(`<h2>Grazie!</h2><p>Sono arrivate <b>${pack.ore} ore di incasso</b>: <b>${fmt(amt)} €</b> nella tua lavanderia.</p><button class="btn wide" id="ok">Evviva</button>`);$('ok').onclick=()=>{closeModal();initAudio();snd('cash');};}
 $('money').onclick=()=>{initAudio();modalShop();};
 $('brb').onclick=()=>{const st=G.brkSt,c=expressCost();if(!st||!st.broken||st.part!=='wait'||S.money<c)return;S.money-=c;st.part='ok';toast('Ricambio consegnato subito: '+machName(st));snd('buy');hud();save();};
 $('bCust').onclick=()=>{initAudio();modalCust();};
@@ -2101,16 +2124,78 @@ $('bSnd').onclick=()=>{initAudio();if(S.snd&&S.mus!==false){S.mus=false;toast('S
 /* tasto Indietro nell'app Android: chiude la finestra aperta, altrimenti salva ed esce */
 window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){closeModal();return;}save();if(window.AndroidApp)window.AndroidApp.exit();};
 
+/* ---------------- SEDI: regole logiche come in una lavanderia vera, partenza già avviata ---------------- */
+const RULES={5:{dry:.75},6:{wear:1.6},7:{wash:.7},8:{harvest:1},9:{court:1}};
+const rule=k=>(RULES[G.mi]||{})[k];
+const SITE_NEWS={
+  3:['Arrivano le divise','Il Caseificio Alpino manda le divise da lavoro: hanno il loro carrello e, dopo lavaggio e asciugatura, si piegano nella Piegaabiti.'],
+  5:['Umidità tropicale','Qui l’aria è umida e i capi asciugano più lentamente: gli essiccatoi vanno più piano (−25%). Aiutano gli Essiccatoi a gas e la Navetta.'],
+  6:['Salsedine e ospedale','La salsedine consuma le macchine più in fretta: costruisci presto l’Officina. L’Ospedale San Marco manda la biancheria in sacchi rossi idrosolubili: non si aprono, vanno dalla zona Sacchi ospedale dritti in lavatrice, senza smistarli.'],
+  7:['Acqua scarsa','Nel deserto l’acqua è poca: le lavatrici lavano più piano (−30%). La Lavacontinua ricicla l’acqua e non rallenta.'],
+  8:['Vendemmia','Ogni tanto arriva la vendemmia: la Cantina Sociale manda il doppio delle divise, pagate il 50% in più.'],
+  9:['Banchetti a corte','A corte si fanno banchetti: i ristoranti ordinano tante tovaglie, pagate il 50% in più.']};
+function siteNews(){const n=SITE_NEWS[G.mi];S.seenSite=S.seenSite||{};if(!n||S.seenSite[G.mi])return;S.seenSite[G.mi]=1;save();
+  whenFree(()=>{openModal(`<h2>${n[0]}</h2><p>${n[1]}</p><button class="btn wide" id="ok">Ho capito</button>`);$('ok').onclick=closeModal;});}
+/* le sedi nuove partono con le basi già pronte: carrelli, linee piccole, piegaspugne, Amministrazione e i primi due addetti */
+const STARTER=['bin_federe','off_admin','line_piccoli','w_sort','bin_spugne','line_spugne','w_load'];
+/* ospedale: i sacchi rossi idrosolubili non si aprono, dal ricevimento vanno dritti in lavatrice */
+const hasOsp=M=>M.cl.some(c=>c[0]==='osp');
+function drawSack(x,y,z){const Z=ZOOM,[a,b]=P(x,y,z);ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(a,b+1*Z,8*Z,3*Z,0,0,7);ctx.fill();
+  ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(a-7*Z,b);ctx.quadraticCurveTo(a-8.5*Z,b-9*Z,a-3*Z,b-12*Z);ctx.lineTo(a+3*Z,b-12*Z);ctx.quadraticCurveTo(a+8.5*Z,b-9*Z,a+7*Z,b);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b91c1c';ctx.fillRect(a-2.5*Z,b-14.5*Z,5*Z,3*Z);ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(a,b-6*Z,2.6*Z,0,7);ctx.fill();ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(a,b-6*Z,1.2*Z,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(a-5*Z,b-9*Z,1.2*Z,6*Z);}
+
+/* ---------------- ECONOMIA: incasso orario, sedi che producono, cassiere, franchising ---------------- */
+/* incasso orario di fine sede misurato giocando (diviso il moltiplicatore della sede): fa da minimo quando una sede è appena aperta */
+const REFK=[8e4,1e5,1.3e5,2.2e5,3.6e5,3.2e5,5.7e5,6.3e5,1.3e6,1.5e6];
+const starM=()=>1+.1*(S.stars||0);
+const floorRate=mi=>.15*REFK[mi]*MAPS[mi].mult*starM();
+/* incasso della sede attuale (€/ora): media mobile delle consegne degli ultimi minuti */
+const curRate=()=>Math.max(G.MS.rh||0,floorRate(G.mi));
+function rateTick(dt){G.rT=(G.rT||0)+dt;if(G.rT>=30){const inst=(G.rAcc||0)/G.rT*3600;G.MS.rh=G.MS.rh?G.MS.rh*.85+inst*.15:inst;G.rT=0;G.rAcc=0;}}
+/* le altre sedi lavorano anche se non ci sei: rendono il 30%, fino al 100% con tutta la linea automatica */
+const autoN=ms=>AUTO.filter(a=>ms.built[a.id]).length;
+const sedeShare=ms=>.3+.0875*autoN(ms);
+function sedeRate(i){if(i===G.mi)return 0;const ms=S.maps[i];if(!ms||!(ms.rh||Object.keys(ms.built||{}).length))return 0;
+  const base=ms.rh||REFK[i]*MAPS[i].mult*mapProg(i)/100*starM();return base*sedeShare(ms);}
+const sediRate=()=>MAPS.reduce((a,m,i)=>a+sedeRate(i),0);
+function sediTick(dt){G.sedT=(G.sedT||0)-dt;if(G.sedT<=0){G.sediR=sediRate();G.sedT=10;
+    if((G.sedAcc||0)>=1){const v=Math.round(G.sedAcc);G.sedAcc=0;G.cash.amt+=v;S.runE=(S.runE||0)+v;const c=ctr(G.cash.zone);G.floats.push({x:c.x,y:c.y,z:44,s:'+'+fmt(v)+' € dalle altre sedi',t0:now,col:'#c4b5fd'});}}
+  G.sedAcc=(G.sedAcc||0)+(G.sediR||0)*dt/3600;}
+/* incasso totale all'ora: sede attuale, ufficio commerciale e altre sedi (serve per i pacchetti) */
+const totRate=()=>curRate()+salesRate()*3600+(G.sediR!=null?G.sediR:sediRate());
+/* Amministrazione dal livello 3: il cassiere incassa da solo cassa e ufficio commerciale */
+const cashier=()=>offLv('admin')>=3;
+function cashierTick(dt){if(!cashier())return;G.cashT=(G.cashT||0)+dt;if(G.cashT<2)return;G.cashT=0;
+  let v=0;if(G.cash.amt>=1){v+=Math.floor(G.cash.amt);G.cash.amt-=Math.floor(G.cash.amt);}
+  if(offLv('sales')&&(G.MS.oc||0)>=1){const s=Math.floor(G.MS.oc);G.MS.oc-=s;v+=s;}
+  if(v>0){S.money+=v;const c=ctr(G.cash.zone);G.floats.push({x:c.x,y:c.y,z:30,s:'Cassiere +'+fmt(v)+' €',t0:now,col:'#7dffb0'});if(!G.ff)snd('cash');}}
+/* stipendio dei manutentori: una parte di ogni consegna */
+const wageCut=()=>.025*(G.techs?G.techs.length:0);
+/* franchising: stelle in base a quanto hai guadagnato in questa partita; ogni stella +10% di incassi per sempre */
+const starsFor=e=>Math.floor(Math.sqrt(Math.max(0,e)/1e10));
+const trophyDone=()=>!!(S.maps[MAPS.length-1]&&S.maps[MAPS.length-1].built.next);
+function modalFranchise(){const g=starsFor(S.runE||0),st=S.stars||0;
+  if(!trophyDone()){openModal(`<h2>Franchising</h2><p>Quando avrai completato tutte le sedi potrai vendere la catena in franchising e ripartire dalla prima sede con un bonus permanente sugli incassi.</p><button class="btn wide" id="ok">Ho capito</button>`);$('ok').onclick=closeModal;return;}
+  openModal(`<div class="mh"><h2>Franchising</h2><button class="x" id="cx" aria-label="Chiudi">×</button></div>
+  <p>Vendi la catena in franchising e ricominci dalla prima sede, più forte: ogni <b>stella</b> dà <b>+10% di incassi</b> per sempre.</p>
+  <ul class="aw"><li><span>Stelle che hai</span><b>${st} (+${st*10}%)</b></li><li><span>Stelle che guadagni ora</span><b>+${g}</b></li><li><span>Guadagnati in questa partita</span><b>${fmt(S.runE||0)} €</b></li></ul>
+  <p class="sub">Tieni stelle e personalizzazioni; sedi, macchinari e soldi ripartono da zero. Più guadagni prima di vendere, più stelle prendi: ${fmt(Math.pow(g+1,2)*1e10)} € per la prossima.</p>
+  <button class="btn wide" id="fy" ${g<1?'disabled':''} data-nodismiss>${g<1?'Guadagna ancora un po’':'Vendi e riparti con +'+g+(g>1?' stelle':' stella')}</button>`);
+  $('cx').onclick=closeModal;const b=$('fy');if(b)b.onclick=()=>{if(g<1)return;
+    const keep={money:0,cur:0,maxMap:0,maps:{},snd:S.snd,mus:S.mus,intro:true,moved:true,cust:S.cust,paid:S.paid,rev:S.rev,lastVer:S.lastVer,stars:st+g,fr:(S.fr||0)+1,runE:0,v21:1};
+    for(const k of Object.keys(S))delete S[k];Object.assign(S,keep);buildWorld(0);closeModal();save();hud();confetti(120);
+    setTimeout(()=>{openModal(`<h2>Nuovo franchising!</h2><p>Riparti da ${esc(MAPS[0].n)} con <b>${S.stars} stelle</b>: tutti gli incassi valgono il <b>${S.stars*10}%</b> in più.</p><button class="btn wide" id="ok">Si riparte</button>`);$('ok').onclick=closeModal;},400);};}
+
 /* ---------------- AGGIORNAMENTI: all'apertura, se c'è una versione nuova, la propone ---------------- */
-const GAME_VER='2.2.3',GAME_NEWS=[
-  'Nel negozio c\u2019è il pacchetto Banca: 5 milioni a 9,99 €',
-  'Abiti da lavoro e camici, dopo lavaggio e asciugatura, ora si piegano nella Piegaabiti',
-  'Uffici più luminosi: pavimenti chiari, luci dal soffitto e di notte restano accesi come il capannone',
-  'Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani',
-  'Nuovo capo: le Divise (abiti da lavoro e camici), con il loro carrello: lavate e asciugate, si piegano nella Piegaabiti',
-  'Gli ospedali ora mandano anche i camici',
-  'Ogni sede ha uno o due clienti in più, anche la prima (Palestra del Borgo)',
-  'Per strada operai con il caschetto vicino alle aziende e sportivi con la borsa vicino alle palestre'];
+const GAME_VER='2.3',GAME_NEWS=[
+  'Negozio: i pacchetti valgono ore di incasso della tua lavanderia (2, 8, 24 o 40 ore), quindi crescono insieme a te',
+  'Amministrazione al livello 3: arriva il cassiere, che incassa da solo cassa e ufficio commerciale',
+  'Le sedi che lasci continuano a lavorare: rendono il 30% del loro incasso, fino al 100% con tutta la linea automatica',
+  'La linea automatica si compra già a metà sede; l\u2019Ufficio commerciale incassa una parte vera dei guadagni; i manutentori hanno uno stipendio',
+  'Le sedi nuove partono già avviate, con carrelli, linee piccole e i primi addetti',
+  'Novità logiche: umidità all\u2019Isola, salsedine e sacchi infetti dell\u2019ospedale al Porto, acqua scarsa nel Deserto, vendemmia nei Vigneti, banchetti a corte',
+  'Dopo il trofeo: Contratti nazionali senza limite e il Franchising per ripartire con stelle che aumentano gli incassi per sempre'];
 const SITE='https://marco-kear.github.io/lavanderia/';
 function verN(v){const p=String(v).split('.').map(Number);return(p[0]||0)*1e6+(p[1]||0)*1e3+(p[2]||0);}
 let updInfo=null,updLast=0;
@@ -2146,7 +2231,8 @@ S.cur=clamp(S.cur|0,0,MAPS.length-1);S.maxMap=clamp(S.maxMap|0,0,MAPS.length-1);
 if(!window.__redir){
 resize();buildWorld(S.cur);mapSave(S.cur).visited=true;sndUI();hud();
 if(/pacchetto=/.test(location.search))claimPack();else if(!S.intro)modalIntro();else if(S.seen)checkAway(Date.now()-S.seen);
-{const from=S.lastVer;S.lastVer=GAME_VER;if(from!==GAME_VER&&S.intro&&Object.keys(S.maps||{}).length)whenFree(modalNews);setTimeout(updCheck,2500);}
+if(S.runE==null){let e=0;for(let i=0;i<MAPS.length;i++)if(S.maps[i]&&S.maps[i].built&&S.maps[i].built.next)e+=REFK[i]*MAPS[i].mult*.5;S.runE=e;}
+{const from=S.lastVer;S.lastVer=GAME_VER;if(from!==GAME_VER&&S.intro&&Object.keys(S.maps||{}).length)whenFree(modalNews);setTimeout(updCheck,2500);siteNews();}
 let last=performance.now();
 function frame(t){const ft=t-last,dt=Math.min(.05,ft/1000);last=t;if(ft>60000)checkAway(ft);
   /* qualità adattiva: se il telefono fatica, abbassa la risoluzione interna per restare fluido */

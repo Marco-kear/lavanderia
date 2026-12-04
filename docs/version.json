@@ -1,13 +1,12 @@
 {
- "v": "2.2.3",
+ "v": "2.3",
  "notes": [
-  "Nel negozio c’è il pacchetto Banca: 5 milioni a 9,99 €",
-  "Abiti da lavoro e camici, dopo lavaggio e asciugatura, ora si piegano nella Piegaabiti",
-  "Uffici più luminosi: pavimenti chiari, luci dal soffitto e di notte restano accesi come il capannone",
-  "Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani",
-  "Nuovo capo: le Divise (abiti da lavoro e camici), con il loro carrello: lavate e asciugate, si piegano nella Piegaabiti",
-  "Gli ospedali ora mandano anche i camici",
-  "Ogni sede ha uno o due clienti in più, anche la prima (Palestra del Borgo)",
-  "Per strada operai con il caschetto vicino alle aziende e sportivi con la borsa vicino alle palestre"
+  "Negozio: i pacchetti valgono ore di incasso della tua lavanderia (2, 8, 24 o 40 ore), quindi crescono insieme a te",
+  "Amministrazione al livello 3: arriva il cassiere, che incassa da solo cassa e ufficio commerciale",
+  "Le sedi che lasci continuano a lavorare: rendono il 30% del loro incasso, fino al 100% con tutta la linea automatica",
+  "La linea automatica si compra già a metà sede; l’Ufficio commerciale incassa una parte vera dei guadagni; i manutentori hanno uno stipendio",
+  "Le sedi nuove partono già avviate, con carrelli, linee piccole e i primi addetti",
+  "Novità logiche: umidità all’Isola, salsedine e sacchi infetti dell’ospedale al Porto, acqua scarsa nel Deserto, vendemmia nei Vigneti, banchetti a corte",
+  "Dopo il trofeo: Contratti nazionali senza limite e il Franchising per ripartire con stelle che aumentano gli incassi per sempre"
  ]
 }

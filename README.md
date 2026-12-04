@@ -16,7 +16,7 @@ Cosa c'è nel gioco:
 - quando il gioco è chiuso la lavanderia continua a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto né automazione restano ferme
 - linea automatica per ogni sede completata, molto costosa ma molto produttiva: smistatrice automatica, lavacontinua con pressa, sacchi aerei, navetta per gli essiccatoi, nastri verso le linee di stiro, le imbustatrici e la spedizione, grandi contratti
 - personalizzazione valida in tutte le sedi: nome e simbolo del marchio, colori, pareti, pavimento, divise e copricapi, furgoni, decorazioni (piante, bandiere, insegna luminosa, angolo caffè, statua d'oro), pavimenti e arredi degli uffici
-- negozio con pacchetti di soldi (50K, 200K, 500K, 5M) pagati con Stripe
+- negozio con pacchetti da 2, 8, 24 e 40 ore di incasso pagati con Stripe
 
 ## Giocare e installare
 
@@ -44,6 +44,17 @@ python3 android/build_apk.py <chiave.p12> <password> <versionCode> <versionName>
 ```
 
 Il service worker cambia versione da solo quando cambiano i contenuti. Per far comparire nel gioco la finestra **Aggiornamento disponibile**, a ogni uscita alza `GAME_VER` in `index.html` e scrivi le novità in `GAME_NEWS`: `make_pwa.py` le copia in `docs/version.json`, che il gioco legge (senza cache) all'apertura e quando torna in primo piano. *Aggiorna ora* salva, svuota la cache e ricarica la versione nuova; dopo l'aggiornamento compare la finestra con le novità.
+
+## Economia e fine gioco (2.3)
+
+- **Pacchetti**: valgono ore di incasso (2, 8, 24, 40) della catena in quel momento: sede attuale (media mobile delle consegne; per una sede appena aperta almeno il 15% del suo incasso di fine sede), ufficio commerciale e altre sedi. L'importo mostrato nel negozio viene salvato prima di aprire Stripe e accreditato al ritorno.
+- **Cassiere**: con l'Amministrazione al livello 3 la cassa e l'ufficio commerciale si incassano da soli.
+- **Sedi che producono**: le sedi lasciate rendono il 30% del loro incasso, +8,75% per ogni macchina della linea automatica (100% con tutta); l'incasso arriva alla Cassa anche a gioco chiuso.
+- **Automazione** acquistabile da metà sede (dopo l'addetto stiro; la lavacontinua quando ci sono tutte le lavatrici).
+- **Ufficio commerciale**: 2,5% dei guadagni per livello (più gli arredi). **Manutentori**: stipendio del 2,5% delle consegne ciascuno.
+- **Sedi nuove** partono con carrelli federe e spugne, linee piccole, piegaspugne, Amministrazione e addetti smistamento e carico.
+- **Regole delle sedi**: Isola umidità (essiccatoi −25%), Porto salsedine (usura +60%) e sacchi infetti dell'ospedale (zona Sacchi ospedale, dritti in lavatrice), Deserto acqua scarsa (lavatrici −30%, la lavacontinua no), Vigneti vendemmia, Capitale banchetti a corte.
+- **Fine gioco**: Contratti nazionali (potenziamento senza limite, +25% ciascuno) e Franchising (riparti dalla prima sede; stelle = radice di guadagnato/10 miliardi, +10% di incassi ciascuna).
 
 ## Pacchetti di soldi (Stripe)
 
