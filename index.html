@@ -167,7 +167,7 @@ const LINES={
   grandi:{n:'Linea pezzi grandi',types:['lenzuola','tovaglie'],c:'#3d7fe0'},
   spugne:{n:'Piegaspugne',types:['spugne'],c:'#f28c00'},
   piccoli:{n:'Linea pezzi piccoli',types:['federe','tovaglioli'],c:'#8a5cf0'},
-  divise:{n:'Tunnel a vapore',types:['divise'],c:'#2f5596',m:1},
+  divise:{n:'Piegaabiti',types:['divise'],c:'#2f5596',m:1},
 };
 const THEMES={
   lavanda:{g:'#a3d47c',g2:'#92c76b',road:'#6c7079',wall:'#e4d6bf',wallTop:'#f4ecdf',f1:'#e3e8ee',f2:'#d8dee6',acc:'#7d5bd6',deco:['tree','tree','lav','lav','rock']},
@@ -196,7 +196,7 @@ const MAPS=[
 /* cosa manda ogni tipo di cliente; i clienti grandi mandano di più */
 const CLT={hotel:['lenzuola','federe','spugne'],rist:['tovaglie','tovaglioli'],osp:['lenzuola','federe','divise'],spa:['spugne','lenzuola'],az:['divise'],pal:['spugne']};
 const CLSTRIPE={hotel:'#3d7fe0',rist:'#e5484d',osp:'#16a34a',spa:'#14b8a6',az:'#f59e0b',pal:'#8b5cf6'};
-/* le divise (tute da lavoro, camici) servono solo dove ci sono aziende od ospedali: lì c'è un carrello in più e il tunnel a vapore */
+/* le divise (tute da lavoro, camici) servono solo dove ci sono aziende od ospedali: lì c'è un carrello in più e la piegaabiti */
 const hasDiv=M=>M.cl.some(c=>CLT[c[0]].includes('divise'));
 /* dimensioni della sede: lavatrici e imbustatrici in più allargano il capannone, i clienti in più allargano la strada */
 function calcSlots(M){const out=[];let x=40;for(const c of M.cl){const w=c[2]==='L'?160:120;out.push({x,y:c[2]==='L'?14:30,w,d:c[2]==='L'?112:96});x+=w+35;}return out;}
@@ -378,7 +378,7 @@ function seqFor(mi){
   A('packer_1','Imbustatrice 2',340,['w_pack']);
   A('w_iron','Addetto Stiro',380,['w_pack']);
   let last='w_iron',c=480;
-  if(hasDiv(M)){A('bin_divise','Carrello Divise',420,['w_iron']);A('line_divise','Tunnel a vapore',560,['bin_divise']);last='line_divise';}
+  if(hasDiv(M)){A('bin_divise','Carrello Divise',420,['w_iron']);A('line_divise','Piegaabiti',560,['bin_divise']);last='line_divise';}
   for(let k=2;k<M.wa;k++){A('washer_'+k,'Lavatrice '+(k+1),c,[last]);A('dryer_'+k,'Essiccatoio '+(k+1),c*1.1,['washer_'+k]);last='dryer_'+k;c*=1.45;}
   for(let k=2;k<M.pk;k++){A('packer_'+k,'Imbustatrice '+(k+1),c,[last]);last='packer_'+k;c*=1.35;}
   for(let k=2;k<M.cl.length;k++){A('client_'+k,'Cliente '+M.cl[k][1],c,['bin_tovaglie','bin_tovaglioli','client_'+(k-1)].concat(M.cl[k][0]==='az'?['line_divise']:[]));c*=1.4;}
@@ -1099,10 +1099,10 @@ function computeGuide(){
 let lastTip='',lastCol='',lastMon=0,lastCarry='';
 const STATE_ADJ=[['sporche','sporchi'],['smistate','smistati'],['bagnate','bagnati'],['asciutte','asciutti'],['stirate','stirati'],['imbustate','imbustati']];
 function destName(g){switch(g.s){case 0:return['carrello '+TYPES[g.t].n,'carrello pieno'];case 1:return tunnelSt()?['lavacontinua','lavacontinua piena']:['lavatrice','lavatrici piene'];case 2:return['essiccatoio','essiccatoi pieni'];
-  case 3:return TYPES[g.t].line==='spugne'?['piegaspugne','piegaspugne pieno']:TYPES[g.t].line==='divise'?['tunnel a vapore','tunnel pieno']:[LINES[TYPES[g.t].line].n.toLowerCase(),'linea piena'];case 4:return['imbustatrice','imbustatrici piene'];default:return['furgone','spedizione piena'];}}
+  case 3:return TYPES[g.t].line==='spugne'?['piegaspugne','piegaspugne pieno']:TYPES[g.t].line==='divise'?['piegaabiti','piegaabiti pieno']:[LINES[TYPES[g.t].line].n.toLowerCase(),'linea piena'];case 4:return['imbustatrice','imbustatrici piene'];default:return['furgone','spedizione piena'];}}
 function itemPhrase(it){const m=it.t==='tovaglioli';return(m?'i ':'le ')+TYPES[it.t].n.toLowerCase()+' '+STATE_ADJ[it.s][m?1:0];}
 function destIn(it){switch(it.s){case 0:return 'nel carrello '+TYPES[it.t].n;case 1:return tunnelSt()?'nella lavacontinua':'in lavatrice';case 2:return "nell'essiccatoio";
-  case 3:return TYPES[it.t].line==='spugne'?'nel piegaspugne':TYPES[it.t].line==='divise'?'nel tunnel a vapore':'sulla '+LINES[TYPES[it.t].line].n.toLowerCase();case 4:return "nell'imbustatrice";default:return 'sul furgone in spedizione';}}
+  case 3:return TYPES[it.t].line==='spugne'?'nel piegaspugne':TYPES[it.t].line==='divise'?'nel piegaabiti':'sulla '+LINES[TYPES[it.t].line].n.toLowerCase();case 4:return "nell'imbustatrice";default:return 'sul furgone in spedizione';}}
 function freeFor(it){let r=0;for(const s of G.by[KIND_FOR[it.s]])if(accepts(s,it))r+=Math.max(0,room(s));return r;}
 function hud(){
   $('mon').textContent=fmt(S.money);
@@ -1270,12 +1270,13 @@ function drawSheet(it,x,y,z,w,d){const C=icol(it.t,3),[sx,sy]=P(x-w/2,y-d/2,z+1.
   ctx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<3;k++){const o=(Math.sin(now*8+x*.1+k*2)*.5+.5)*sd*.15;ctx.fillRect(sx+2*ZOOM,sy+sd*(.2+k*.27)+o,sw-4*ZOOM,Math.max(1,ZOOM));}
   if(it.t==='tovaglie'){ctx.fillStyle='rgba(255,255,255,.55)';for(let k=1;k<4;k++)ctx.fillRect(sx+sw*k/4-1.5*ZOOM,sy,3*ZOOM,sd);}
   ctx.fillStyle=C.front;ctx.fillRect(sx,sy+sd-1,sw,1.5*ZOOM);}
-/* divisa appesa alla gruccia sul tunnel a vapore */
-function drawGarment(it,x,y,z,done){const Z=ZOOM,C=icol('divise',done?4:3),[a,b]=P(x,y,z+27);
-  ctx.strokeStyle='#64748b';ctx.lineWidth=1.2*Z;ctx.beginPath();ctx.moveTo(a,b-2*Z);ctx.lineTo(a,b);ctx.moveTo(a-6*Z,b+3*Z);ctx.lineTo(a,b);ctx.lineTo(a+6*Z,b+3*Z);ctx.stroke();
-  ctx.fillStyle=C.top;ctx.beginPath();ctx.moveTo(a-6*Z,b+3*Z);ctx.lineTo(a-9*Z,b+11*Z);ctx.lineTo(a-6.5*Z,b+12*Z);ctx.lineTo(a-5.5*Z,b+19*Z);ctx.lineTo(a+5.5*Z,b+19*Z);ctx.lineTo(a+6.5*Z,b+12*Z);ctx.lineTo(a+9*Z,b+11*Z);ctx.lineTo(a+6*Z,b+3*Z);ctx.lineTo(a+2*Z,b+3*Z);ctx.lineTo(a,b+6*Z);ctx.lineTo(a-2*Z,b+3*Z);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#e8f04a';ctx.fillRect(a-5.5*Z,b+12.5*Z,11*Z,1.6*Z);ctx.fillRect(a-5.5*Z,b+16*Z,11*Z,1.6*Z);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(a-.4*Z,b+6*Z,.8*Z,12*Z);
-  if(!done){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(a-5*Z,b+8*Z,3*Z,.8*Z);ctx.fillRect(a+1*Z,b+14.6*Z,4*Z,.8*Z);}}
+/* divisa o camice steso sul nastro, prima che la piegaabiti lo pieghi */
+function drawFlatShirt(it,x,y,z){const Z=ZOOM,C=icol('divise',3),pt=(dx,dy)=>P(x+dx,y+dy,z+1.2),poly=(arr,col)=>{ctx.fillStyle=col;ctx.beginPath();arr.forEach(([dx,dy],i)=>{const[a,b]=pt(dx,dy);i?ctx.lineTo(a,b):ctx.moveTo(a,b);});ctx.closePath();ctx.fill();};
+  poly([[-4,-12],[-9,-11],[-17,-4],[-14,0],[-9,-5],[-9,13],[9,13],[9,-5],[14,0],[17,-4],[9,-11],[4,-12],[0,-8]],C.top);
+  poly([[-4,-12],[0,-8],[4,-12],[2,-13],[-2,-13]],'rgba(255,255,255,.75)');
+  ctx.fillStyle='#e8f04a';for(const yy of[3,8]){const[a,b]=pt(-9,yy),[c2]=pt(9,yy),[,b2]=pt(0,yy+1.8);ctx.fillRect(a,b,c2-a,Math.max(1,b2-b));}
+  ctx.fillStyle='rgba(255,255,255,.6)';{const[a,b]=pt(-.4,-8),[,b2]=pt(0,13);ctx.fillRect(a,b,Math.max(1,.8*Z),b2-b);}
+  ctx.fillStyle=C.front;{const[a,b]=pt(-9,13),[c2]=pt(9,13);ctx.fillRect(a,b,c2-a,Math.max(1,1*Z));}}
 function beltPos(st,p){return{x:lerp(st.b0.x,st.b1.x,p),y:lerp(st.b0.y,st.b1.y,p)};}
 /* linee di stiro: calandra a rullo caldo, piegaspugne, piegatrici per pezzi piccoli */
 function lineBase(f,key,tier){const h=28,L=LINES[key],Z=ZOOM;
@@ -1288,13 +1289,11 @@ function lineBase(f,key,tier){const h=28,L=LINES[key],Z=ZOOM;
   const[bx,by]=P(f.x+5,f.y+7,h),[,by2]=P(f.x,f.y+f.d-7,h),bw=(f.w-10)*Z;ctx.fillStyle='#c3cbd5';rr(bx-1.5*Z,by-1.5*Z,bw+3*Z,by2-by+3*Z,3.5*Z);ctx.fill();ctx.fillStyle='#30363f';rr(bx,by,bw,by2-by,3*Z);ctx.fill();
   if(tier){const[sa,sb]=P(f.x+8,f.y+4,h);stars(sa,sb,tier,3.2*Z);if(tier>=2){const[ga,gb]=P(f.x,f.y+f.d,h);ctx.strokeStyle='#d4a72c';ctx.lineWidth=1.5*Z;ctx.strokeRect(ga+1,gb+1,f.w*Z-2,2*Z);}}}
 function lineTop(f,key){const h=28,mx=f.x+f.w/2,Z=ZOOM;
-  if(key==='divise'){for(const dx of[-f.w/2+10,f.w/2-14])box3(mx+dx,f.y+12,4,4,h,h+28,'#8a96a6','#6b7684',1);
-    {const[a,b]=P(f.x+8,f.y+14,h+28);ctx.fillStyle='#9aa5b3';ctx.fillRect(a,b-1*Z,(f.w-18)*Z,2.2*Z);}
-    box3(mx-34,f.y+10,68,f.d-13,h,h+18,'#e9eef3','#b8c3cf',6);const[a,b]=P(mx-34,f.y+f.d-3,h+18),[,b2]=P(mx,f.y+f.d-3,h);
-    ctx.fillStyle='#2f5596';rr(a+4*Z,b+4*Z,60*Z,7*Z,2*Z);ctx.fill();txt('VAPORE',a+34*Z,b+7.6*Z,Math.max(4,4.6*Z),'#fff',null);
-    ctx.fillStyle='rgba(0,0,0,.18)';for(const ex of[0,1]){const ax=a+(ex?62:4)*Z;ctx.fillRect(ax-2*Z,b+2*Z,4*Z,(b2-b)-3*Z);}
-    ctx.fillStyle='rgba(255,255,255,.5)';for(let k=0;k<4;k++){const[va,vb]=P(mx-24+k*16,f.y+14,h+18);rr(va,vb,8*Z,2.4*Z,1.2*Z);ctx.fill();}
-    ctx.fillStyle='#e5484d';rr(a+52*Z,b+12*Z,9*Z,4.4*Z,1.5*Z);ctx.fill();txt('HOT',a+56.5*Z,b+14.2*Z,Math.max(4,3.2*Z),'#fff',null);return;}
+  if(key==='divise'){box3(mx-30,f.y+5,60,f.d-8,h,h+15,'#eef2f6','#b4bfcb',6);
+    {const[a,b]=P(mx-26,f.y+8,h+15),[,b2]=P(mx,f.y+f.d-6,h+15);ctx.fillStyle='#c9d6e6';rr(a,b,52*Z,b2-b,3*Z);ctx.fill();ctx.fillStyle='rgba(47,85,150,.35)';for(const q of[17,34]){const[qa]=P(mx-26+q,0,0);ctx.fillRect(qa-.5*Z,b+1*Z,1*Z,b2-b-2*Z);}}
+    const[a,b]=P(mx-30,f.y+f.d-3,h+15),[,b2]=P(mx,f.y+f.d-3,h);ctx.fillStyle='#2f5596';rr(a+3*Z,b+3*Z,42*Z,6.5*Z,2*Z);ctx.fill();txt('PIEGAABITI',a+24*Z,b+6.3*Z,Math.max(4,4.2*Z),'#fff',null);
+    ctx.fillStyle='#2b3240';rr(a+47*Z,b+2.5*Z,10*Z,8*Z,1.5*Z);ctx.fill();ctx.fillStyle='#3be37a';circ(a+50*Z,b+6.5*Z,1.2*Z);ctx.fillStyle='#e5484d';circ(a+54*Z,b+6.5*Z,1.2*Z);
+    ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(a+(G.M.mir?2:54)*Z,b+11*Z,4*Z,(b2-b)-12*Z);return;}
   if(key==='grandi'){box3(mx-26,f.y,52,f.d-3,h,h+20,'#f1f4f7','#b7c2ce',10);
     const[a,b]=P(mx-26,f.y+f.d-3,h+20),[,b2]=P(mx,f.y+f.d-3,h);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(a+5*Z,b+2.4*Z,42*Z,2*Z);ctx.fillStyle='rgba(0,0,0,.1)';for(let k=0;k<5;k++)ctx.fillRect(a+(8+k*8)*Z,b+7*Z,5*Z,(b2-b)-11*Z);
     ctx.fillStyle='#e5484d';rr(a+39*Z,b+6*Z,9*Z,5*Z,1.5*Z);ctx.fill();txt('HOT',a+43.5*Z,b+8.6*Z,Math.max(4,3.6*Z),'#fff',null);
@@ -1309,11 +1308,12 @@ function drawLine(st){const f=st.foot,h=st.h,tier=iTier(),o={x:0,y:0,w:f.w,d:f.d
   ctx.save();rr(bx,by,bw,by2-by,3*Z);ctx.clip();ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=2*Z;
   const dir=st.b1.x>st.b0.x?1:-1,off=((now*40/lTravel()*.33)%14)*dir;ctx.beginPath();
   for(let x=-14;x<f.w+14;x+=14){const[a]=P(f.x+x+off,0,0);ctx.moveTo(a,by);ctx.lineTo(a+4*Z*dir,(by+by2)/2);ctx.lineTo(a,by2);}ctx.stroke();ctx.restore();
-  for(const b of st.belt){const q=beltPos(st,b.p);if(st.key==='divise'){drawGarment(b.it,q.x,q.y,h,b.p>.5);continue;}if(b.p<.5&&st.key!=='piccoli')drawSheet(b.it,q.x,q.y,h,st.key==='grandi'?46:30,st.key==='grandi'?32:22);else drawItem(b.it,q.x,q.y,h,b.p>.5?4:3);}
-  blit(sprite('lt'+st.key+'_'+f.w,0,0,f.w,f.d,h+(st.key==='divise'?42:24),()=>lineTop(o,st.key)),f.x,f.y);
+  for(const b of st.belt){const q=beltPos(st,b.p);if(st.key==='divise'){if(b.p<.42)drawFlatShirt(b.it,q.x,q.y,h);else if(b.p>.58)drawItem(b.it,q.x,q.y,h,4);continue;}if(b.p<.5&&st.key!=='piccoli')drawSheet(b.it,q.x,q.y,h,st.key==='grandi'?46:30,st.key==='grandi'?32:22);else drawItem(b.it,q.x,q.y,h,b.p>.5?4:3);}
+  blit(sprite('lt'+st.key+'_'+f.w+(G.M.mir?'m':''),0,0,f.w,f.d,h+24,()=>lineTop(o,st.key)),f.x,f.y);
   const mx=f.x+f.w/2,run=st.belt.length>0;
   if(st.key==='grandi'&&run){ctx.fillStyle='rgba(255,255,255,.55)';for(let k=0;k<3;k++){const t=(now*.8+k/3)%1;const[sx,sy]=P(mx-10+k*10,f.y+f.d/2,h+22+t*30);ctx.globalAlpha=1-t;circ(sx,sy,(3+t*5)*Z);}ctx.globalAlpha=1;}
-  else if(st.key==='divise'&&run){ctx.fillStyle='rgba(255,255,255,.6)';for(let k=0;k<4;k++){const t=(now*.7+k/4)%1;const[sx,sy]=P(mx-24+k*16,f.y+16,h+20+t*24);ctx.globalAlpha=(1-t)*.9;circ(sx,sy,(2.5+t*5)*Z);}ctx.globalAlpha=1;}
+  else if(st.key==='divise'){const k=run?Math.abs(Math.sin(now*5)):0,fw=17*(1-k*.55),[,fb]=P(0,f.y+9,h+15+k*8),[,fb2]=P(0,f.y+f.d-8,h+15+k*8);ctx.fillStyle='#dbe4ef';
+    for(const x0 of[mx-9-fw,mx+9]){const[fa]=P(x0,0,0);rr(fa,fb,fw*Z,fb2-fb,2*Z);ctx.fill();}ctx.fillStyle='rgba(47,85,150,.25)';for(const x0 of[mx-9-fw,mx+9]){const[fa]=P(x0,0,0);ctx.fillRect(fa,fb2-1.2*Z,fw*Z,1.2*Z);}}
   else if(st.key==='spugne'){const sw=Math.sin(now*(run?10:0))*.5+.5;ctx.fillStyle='#d9822b';for(const sgn of[-1,1]){const[a,b]=P(mx+sgn*(8+sw*8)-3,f.y+f.d-5,h+22);ctx.fillRect(a,b,6*Z,10*Z);}}
   {const[la,lb]=P(f.x+f.w-10,f.y+6,h);ctx.fillStyle=run?'#3be37a':'#8a96a6';circ(la,lb,1.8*Z);}}
 /* imbustatrice: nastro, cappa trasparente e bobina di film */
@@ -2091,10 +2091,11 @@ $('bSnd').onclick=()=>{initAudio();if(S.snd&&S.mus!==false){S.mus=false;toast('S
 window.__onBack=()=>{if(modalOpen()&&!mcard.querySelector('[data-nodismiss]')){closeModal();return;}save();if(window.AndroidApp)window.AndroidApp.exit();};
 
 /* ---------------- AGGIORNAMENTI: all'apertura, se c'è una versione nuova, la propone ---------------- */
-const GAME_VER='2.2.1',GAME_NEWS=[
+const GAME_VER='2.2.2',GAME_NEWS=[
+  'Abiti da lavoro e camici, dopo lavaggio e asciugatura, ora si piegano nella Piegaabiti',
   'Uffici più luminosi: pavimenti chiari, luci dal soffitto e di notte restano accesi come il capannone',
   'Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani',
-  'Nuovo capo: le Divise, con il loro carrello e il Tunnel a vapore che le stira appese alle grucce',
+  'Nuovo capo: le Divise (abiti da lavoro e camici), con il loro carrello: lavate e asciugate, si piegano nella Piegaabiti',
   'Gli ospedali ora mandano anche i camici',
   'Ogni sede ha uno o due clienti in più, anche la prima (Palestra del Borgo)',
   'Per strada operai con il caschetto vicino alle aziende e sportivi con la borsa vicino alle palestre'];
