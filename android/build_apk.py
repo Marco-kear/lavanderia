@@ -6,7 +6,8 @@
 # carica il gioco dagli asset, sorgente in base/MainActivity.java) e ci mette dentro Lavanderia:
 #   - manifest binario: nuovo nome pacchetto, nome dell'app, versione
 #   - risorse: colore di sfondo dell'icona adattiva; icone PNG ridisegnate
-#   - assets/www: il gioco con i caratteri inclusi (funziona offline)
+#   - assets/www: index.html (bootstrap.html) apre il gioco dal sito, che così si aggiorna da solo;
+#     game.html è il gioco con i caratteri inclusi, usato se alla prima apertura manca la rete
 # Poi allinea i file non compressi e firma con lo schema APK v2 (Android 7+).
 # Uscita: docs/android/Lavanderia.apk e docs/android/index.html (pagina di download).
 import os, re, sys, io, struct, zipfile, hashlib, shutil
@@ -116,7 +117,8 @@ def www():
     s = re.sub(r'<link href="https://fonts\.googleapis\.com/[^"]*" rel="stylesheet">', '<link rel="stylesheet" href="./fonts/fonts.css">', s)
     s = s.replace('user-scalable=no">', 'user-scalable=no,viewport-fit=cover">', 1)
     assert 'fonts.googleapis' not in s and 'viewport-fit=cover' in s
-    files = {'assets/www/index.html': s.encode('utf-8')}
+    # index.html: avvio che apre il gioco dal sito (si aggiorna da solo); game.html: copia inclusa per giocare senza rete
+    files = {'assets/www/index.html': open(os.path.join(ROOT, 'bootstrap.html'), 'rb').read(), 'assets/www/game.html': s.encode('utf-8')}
     fd = os.path.join(REPO, 'pwa', 'fonts')
     for f in sorted(os.listdir(fd)): files['assets/www/fonts/' + f] = open(os.path.join(fd, f), 'rb').read()
     return files

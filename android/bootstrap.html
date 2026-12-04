@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lavanderia</title>
+<style>html,body{margin:0;height:100%}body{background:#2a6fe0;color:#fff;font:800 22px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+#s{opacity:.85;font:600 15px system-ui,sans-serif;margin-top:8px}.sp{width:34px;height:34px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:r 1s linear infinite;margin-bottom:16px}@keyframes r{to{transform:rotate(1turn)}}</style></head>
+<body><div class="sp"></div><div>Lavanderia Tycoon</div><div id="s">Apro l'ultima versione…</div>
+<script>
+/* App Android 2.1 e successive: il gioco si apre dal sito, così ogni aggiornamento arriva da solo
+   (dopo la prima volta il sito resta giocabile anche offline grazie al service worker).
+   La prima apertura ha bisogno di internet: la partita fatta con l'app vecchia viene portata sul sito.
+   Se alla prima apertura manca la rete si gioca la copia del gioco inclusa nell'app (game.html). */
+(function(){var SITE='https://marco-kear.github.io/lavanderia/',K='lavanderia_tycoon_v1',sv=null,ok=false,done=false;
+  try{sv=localStorage.getItem(K);ok=localStorage.getItem('lav_site')==='1';}catch(e){}
+  function go(){location.replace(SITE+'?app=1'+(sv?'#import='+encodeURIComponent(sv):''));}
+  function local(){location.replace('game.html');}
+  if(ok){go();return;}
+  var t=setTimeout(function(){if(!done){done=true;local();}},8000);
+  fetch(SITE+'version.json?t='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){if(done)return;done=true;clearTimeout(t);try{localStorage.setItem('lav_site','1');}catch(e){}go();},
+    function(){if(done)return;done=true;clearTimeout(t);local();});
+})();
+</script></body></html>

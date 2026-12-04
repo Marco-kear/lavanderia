@@ -1,16 +1,19 @@
 # Lavanderia Tycoon
 
-Gioco di lavanderia industriale per smartphone e computer. I furgoni ritirano la biancheria sporca da hotel e ristoranti. Tu la smisti per tipologia, la lavi, la asciughi, la stiri sulla linea giusta, la imbusti e la carichi sul furgone per incassare. Con i guadagni sblocchi macchinari, addetti automatici, nuovi clienti e sei sedi: Borgo Lavanda, Riviera Azzurra, Città d'Arte, Alpi Innevate, Metropoli e Isola Tropicale.
+Gioco di lavanderia industriale per smartphone e computer. I furgoni ritirano la biancheria sporca da hotel e ristoranti. Tu la smisti per tipologia, la lavi, la asciughi, la stiri sulla linea giusta, la imbusti e la carichi sul furgone per incassare. Con i guadagni sblocchi macchinari, addetti automatici, nuovi clienti e dieci sedi: Borgo Lavanda, Riviera Azzurra, Città d'Arte, Alpi Innevate, Metropoli, Isola Tropicale, Porto di Mare, Oasi nel Deserto, Valle dei Vigneti e Capitale Reale.
 
 Cosa c'è nel gioco:
 
-- sei sedi, ognuna con il suo aspetto, musica, pavimento ed esterni animati, e un ciclo giorno/notte
+- dieci sedi, ognuna con il suo aspetto, musica, pavimento ed esterni animati, e un ciclo giorno/notte; le ultime quattro sono più grandi, con più clienti e clienti grandi (grand hotel, ospedali, terme), capannone più largo, più linee e più ornamenti
+- più clienti hai, più gente, turisti e traffico passano per strada
+- uffici: Amministrazione (il suo livello decide fin dove si possono potenziare i macchinari), Officina (manutentori e ricambi), Risorse umane (addetti più veloci e capaci), Ufficio commerciale (incassa da solo, di più con gli arredi); si potenziano fino al livello 5 e si arredano
+- guasti legati all'usura: a volte si ripara subito, a volte serve un ricambio che arriva dopo un po' (o subito pagando l'espresso); i manutentori riparano e fanno la manutenzione preventiva
 - addetti automatici, potenziamenti che cambiano anche l'aspetto dei macchinari, deposito per posare la roba
 - missioni a catena, ordini urgenti e VIP, reputazione a stelle, moltiplicatore per i furgoni pieni
-- imprevisti: guasti da riparare, ore di punta, matrimoni; il capo d'oro con il mini-gioco della piega perfetta
+- imprevisti: ore di punta, matrimoni; il capo d'oro con il mini-gioco della piega perfetta
 - quando il gioco è chiuso la lavanderia continua a lavorare (fino a 3 ore): al rientro vedi il lavoro fatto e l'incasso ti aspetta alla Cassa; le fasi senza addetto né automazione restano ferme
 - linea automatica per ogni sede completata, molto costosa ma molto produttiva: smistatrice automatica, lavacontinua con pressa, sacchi aerei, navetta per gli essiccatoi, nastri verso le linee di stiro, le imbustatrici e la spedizione, grandi contratti
-- personalizzazione valida in tutte le sedi: nome e simbolo del marchio, colori, pareti, pavimento, divise e copricapi, furgoni, decorazioni (piante, bandiere, insegna luminosa, angolo caffè, statua d'oro)
+- personalizzazione valida in tutte le sedi: nome e simbolo del marchio, colori, pareti, pavimento, divise e copricapi, furgoni, decorazioni (piante, bandiere, insegna luminosa, angolo caffè, statua d'oro), pavimenti e arredi degli uffici
 - negozio con pacchetti di soldi (50K, 200K, 500K) pagati con Stripe
 
 ## Giocare e installare
@@ -38,17 +41,19 @@ python3 pwa/make_pwa.py                                              # sito in d
 python3 android/build_apk.py <chiave.p12> <password> <versionCode> <versionName>   # docs/android/
 ```
 
-Il service worker cambia versione da solo quando cambiano i contenuti. Chi ha già installato il gioco riceve l'aggiornamento alla visita successiva.
+Il service worker cambia versione da solo quando cambiano i contenuti. Per far comparire nel gioco la finestra **Aggiornamento disponibile**, a ogni uscita alza `GAME_VER` in `index.html` e scrivi le novità in `GAME_NEWS`: `make_pwa.py` le copia in `docs/version.json`, che il gioco legge (senza cache) all'apertura e quando torna in primo piano. *Aggiorna ora* salva, svuota la cache e ricarica la versione nuova; dopo l'aggiornamento compare la finestra con le novità.
 
 ## Pacchetti di soldi (Stripe)
 
 Il negozio apre i link di pagamento Stripe. Al termine Stripe rimanda al gioco con un indirizzo del tipo
 `https://marco-kear.github.io/lavanderia/?pacchetto=50k&k=CHIAVE&session_id={CHECKOUT_SESSION_ID}`, da impostare in Stripe nel link di pagamento (*Dopo il pagamento → Reindirizza i clienti al tuo sito web*). Il gioco controlla la chiave (nel codice c'è solo la sua impronta SHA-256), accredita i soldi una volta sola per ogni `session_id` e pulisce l'indirizzo. Le chiavi non sono nel repository. Il controllo avviene solo nel browser: chi conosce un indirizzo di ritorno valido potrebbe riusarlo con un codice di sessione inventato; per un controllo vero servirebbe un server che verifichi il pagamento con Stripe.
 
-Nell'app Android le pagine esterne si aprono dentro l'app: dopo il pagamento il sito riporta l'indirizzo nell'app (`appassets.balistica`), così i soldi arrivano nella partita dell'app.
+Nell'app Android le pagine esterne si aprono dentro l'app. Dalla 2.1 l'app gioca dal sito, quindi i soldi arrivano direttamente nella sua partita; per l'app 2.0 (che giocava dai file interni, `appassets.balistica`) il sito riporta ancora l'indirizzo di ritorno nell'app.
 
 ## App Android
 
 L'APK riusa il contenitore Android di Balistica 155 (`android/base/`: una WebView a schermo intero che carica il gioco dai file dell'app, sorgente in `MainActivity.java`). Rispetto a Balistica, `classes.dex` ha due piccole modifiche: le pagine esterne (il pagamento) si aprono dentro l'app e il tasto Indietro, fuori dal gioco, torna alla pagina precedente. `build_apk.py` cambia nome del pacchetto (`com.marcokear.lavanderia`), nome dell'app, versione e icone, inserisce il gioco con i caratteri, allinea il file e lo firma con lo schema APK v2 (Android 7 o successivo).
+
+Dalla versione 2.1 la pagina iniziale dell'app è `android/bootstrap.html`: apre il gioco dal sito con `?app=1`, così l'app riceve gli aggiornamenti come il sito (dopo la prima apertura il service worker lo rende giocabile anche offline). Alla prima apertura serve internet; la partita fatta con l'app 2.0 viene passata al sito nell'indirizzo (`#import=`) e il sito la adotta una volta sola, se è più avanti di quella che ha. Se alla prima apertura manca la rete si gioca la copia inclusa nell'app (`game.html`).
 
 La chiave di firma non è nel repository (`make_key.py` l'ha creata una volta sola). Per pubblicare un aggiornamento installabile sopra la versione precedente serve **la stessa chiave** e un `versionCode` più alto: 2, 3 e così via.

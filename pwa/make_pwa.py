@@ -17,6 +17,11 @@ for n in os.listdir(OUT):
     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 
 s = open(GAME, encoding='utf-8').read()
+# versione e novità per la finestra di aggiornamento (version.json, letto dal gioco all'apertura)
+GAME_VER = re.search(r"const GAME_VER='([0-9.]+)'", s).group(1)
+_news = re.search(r"GAME_NEWS=\[(.*?)\];", s, re.S).group(1)
+GAME_NEWS = [json.loads('"' + x.replace('"', '\\"') + '"') for x in re.findall(r"'((?:[^'\\]|\\.)*)'", _news)]
+assert GAME_NEWS
 # caratteri in locale, niente Google Fonts (serve per giocare offline)
 s = re.sub(r'<link rel="preconnect" href="https://fonts\.(googleapis|gstatic)\.com"[^>]*>', '', s)
 s = re.sub(r'<link href="https://fonts\.googleapis\.com/[^"]*" rel="stylesheet">', '<link rel="stylesheet" href="./fonts/fonts.css">', s)
@@ -38,10 +43,8 @@ head = '''<link rel="manifest" href="./manifest.webmanifest">
 '''
 tail = '''<div id="iosHint" hidden>Per installare il gioco: tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>.<button type="button" aria-label="Chiudi" id="iosHintX">×</button></div>
 <script>
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
-  /* arrivata una versione nuova: ricarica una volta da sola (la partita è già salvata) */
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload();}});
-  addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+/* le versioni nuove le propone il gioco con la finestra "Aggiornamento disponibile" */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 (function(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
   let seen=false;try{seen=localStorage.getItem('lav_ioshint')==='1'}catch(e){}
@@ -51,6 +54,7 @@ if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
 assert s.count('</head>') == 1 and s.count('</body>') == 1
 s = s.replace('</head>', head + '</head>').replace('</body>', tail + '</body>')
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(s)
+json.dump({'v': GAME_VER, 'notes': GAME_NEWS}, open(os.path.join(OUT, 'version.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 shutil.copytree(os.path.join(ROOT, 'fonts'), os.path.join(OUT, 'fonts'))
 
@@ -75,13 +79,14 @@ files = []; h = hashlib.sha256()
 for dp, ds, fs in os.walk(OUT):
     ds[:] = [d for d in ds if not (dp == OUT and d == 'android')]
     for f in sorted(fs):
+        if dp == OUT and f == 'version.json': continue
         p = os.path.relpath(os.path.join(dp, f), OUT).replace(os.sep, '/')
         files.append('./' + p); h.update(p.encode()); h.update(open(os.path.join(dp, f), 'rb').read())
 files.sort(); ver = 'lavanderia-' + h.hexdigest()[:12]
 sw = '''const V=%s,CORE=%s.concat(['./']);
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin||u.pathname.endsWith('/version.json'))return;
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>r.mode==='navigate'?caches.match('./index.html'):Response.error())))});
 ''' % (json.dumps(ver), json.dumps(files))
 open(os.path.join(OUT, 'sw.js'), 'w').write(sw)
