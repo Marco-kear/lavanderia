@@ -1,12 +1,11 @@
 {
- "v": "2.3",
+ "v": "2.4",
  "notes": [
-  "Negozio: i pacchetti valgono ore di incasso della tua lavanderia (2, 8, 24 o 40 ore), quindi crescono insieme a te",
-  "Amministrazione al livello 3: arriva il cassiere, che incassa da solo cassa e ufficio commerciale",
-  "Le sedi che lasci continuano a lavorare: rendono il 30% del loro incasso, fino al 100% con tutta la linea automatica",
-  "La linea automatica si compra già a metà sede; l’Ufficio commerciale incassa una parte vera dei guadagni; i manutentori hanno uno stipendio",
-  "Le sedi nuove partono già avviate, con carrelli, linee piccole e i primi addetti",
-  "Novità logiche: umidità all’Isola, salsedine e sacchi infetti dell’ospedale al Porto, acqua scarsa nel Deserto, vendemmia nei Vigneti, banchetti a corte",
-  "Dopo il trofeo: Contratti nazionali senza limite e il Franchising per ripartire con stelle che aumentano gli incassi per sempre"
+  "Linee di stiro come quelle vere: introduttore con le pinze e gli operatori, mangano con i cilindri (più stelle, più cilindri), piegatrice e impilatore",
+  "Nuova scheda Reparto in Personalizza: ristoro, spogliatoio, luci LED, colonnine elettriche, recupero acqua e calore, fotovoltaico, resina per reparti e murale, ognuno con un effetto",
+  "Nuove personalizzazioni: macchinari col colore del marchio, livree dei furgoni, gilet e cartellino, aiuole, parcheggio, logo in rilievo, sala riunioni",
+  "Trofei: obiettivi con un premio, nel menu Sedi e nella bacheca dell’Amministrazione",
+  "Le personalizzazioni costano di più quando la catena cresce, così restano un traguardo",
+  "Rulli che girano sui nastri, aria calda negli essiccatoi, acqua negli oblò della lavacontinua"
  ]
 }

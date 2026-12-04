@@ -56,6 +56,13 @@ Il service worker cambia versione da solo quando cambiano i contenuti. Per far c
 - **Regole delle sedi**: Isola umidità (essiccatoi −25%), Porto salsedine (usura +60%) e sacchi infetti dell'ospedale (zona Sacchi ospedale, dritti in lavatrice), Deserto acqua scarsa (lavatrici −30%, la lavacontinua no), Vigneti vendemmia, Capitale banchetti a corte.
 - **Fine gioco**: Contratti nazionali (potenziamento senza limite, +25% ciascuno) e Franchising (riparti dalla prima sede; stelle = radice di guadagnato/10 miliardi, +10% di incassi ciascuna).
 
+## Reparto, personalizzazioni e trofei (2.4)
+
+- **Linee di stiro**: introduttore (pinze e operatori: uno con l'addetto stiro, due con la squadra extra), mangano con 1-3 cilindri secondo le stelle delle calandre, piegatrice e impilatore; piegaspugne e piegaabiti con alette e impilatore.
+- **Reparto** (sede per sede, prezzo in ore di incasso della sede): zona ristoro (addetti +10% velocità), spogliatoio (+2 capi), luci LED (+5% incasso, notte più chiara), colonnine (furgoni +20%), recupero acqua e calore (lavaggi +15%, annulla l'acqua scarsa), fotovoltaico (+10%), resina per reparti e murale.
+- **Personalizzazioni** nuove: colore dei macchinari, livree dei furgoni, gilet e cartellino, aiuole, parcheggio, logo in rilievo, sala riunioni. I prezzi crescono con la sede più avanzata (dalla Metropoli in poi).
+- **Trofei**: 16 obiettivi, ognuno vale 5 minuti di incasso; si vedono nel menu Sedi e nella bacheca dell'arredo Trofei.
+
 ## Pacchetti di soldi (Stripe)
 
 Il negozio apre i link di pagamento Stripe. Al termine Stripe rimanda al gioco con un indirizzo del tipo
