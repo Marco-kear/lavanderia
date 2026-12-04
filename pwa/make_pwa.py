@@ -32,7 +32,7 @@ assert 'viewport-fit=cover' in s
 
 head = '''<link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#2a6fe0">
-<meta name="description" content="Gioco di lavanderia industriale: ritira, smista, lava, asciuga, stira, imbusta e consegna la biancheria di hotel e ristoranti.">
+<meta name="description" content="Gioco di lavanderia industriale: ritira, smista, lava, asciuga, stira, imbusta e consegna la biancheria di hotel, ristoranti, aziende, palestre e ospedali.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -65,7 +65,7 @@ icon(512, .62).convert('RGB').save(os.path.join(OUT, 'icons', 'icon-512.png'))
 icon(512, .5).convert('RGB').save(os.path.join(OUT, 'icons', 'maskable-512.png'))
 
 json.dump({"name": "Lavanderia Tycoon", "short_name": "Lavanderia",
-           "description": "Gioco di lavanderia industriale: dalla biancheria sporca di hotel e ristoranti alla consegna.",
+           "description": "Gioco di lavanderia industriale: dalla biancheria sporca di hotel, ristoranti, aziende e palestre alla consegna.",
            "lang": "it", "start_url": "./index.html", "scope": "./", "display": "fullscreen",
            "display_override": ["fullscreen", "standalone"], "orientation": "portrait",
            "background_color": "#a3d47c", "theme_color": "#2a6fe0",

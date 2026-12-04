@@ -1,11 +1,10 @@
 {
- "v": "2.1",
+ "v": "2.2",
  "notes": [
-  "Uffici: l’Amministrazione sblocca i potenziamenti, l’Officina manda i manutentori, le Risorse umane rendono più bravi gli operai e l’Ufficio commerciale incassa da solo",
-  "Guasti più frequenti: a volte si ripara subito, a volte serve un pezzo di ricambio che arriva dopo un po’ (o subito, pagando l’espresso)",
-  "I manutentori fanno anche la manutenzione e prevengono i guasti",
-  "4 sedi nuove, sempre più grandi: Porto, Oasi nel deserto, Vigneti e Capitale reale, con grand hotel, ospedali e terme",
-  "Più clienti hai, più gente e turisti passano per strada",
-  "Pavimenti e arredi per gli uffici (gli arredi fanno vendere di più)"
+  "Clienti nuovi: aziende che mandano le divise da lavoro (caseificio, logistica, cantieri, centrale solare, cantina, scuderie) e palestre che mandano gli asciugamani",
+  "Nuovo capo: le Divise, con il loro carrello e il Tunnel a vapore che le stira appese alle grucce",
+  "Gli ospedali ora mandano anche i camici",
+  "Ogni sede ha uno o due clienti in più, anche la prima (Palestra del Borgo)",
+  "Per strada operai con il caschetto vicino alle aziende e sportivi con la borsa vicino alle palestre"
  ]
 }

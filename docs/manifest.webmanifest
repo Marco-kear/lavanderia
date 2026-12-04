@@ -1,7 +1,7 @@
 {
  "name": "Lavanderia Tycoon",
  "short_name": "Lavanderia",
- "description": "Gioco di lavanderia industriale: dalla biancheria sporca di hotel e ristoranti alla consegna.",
+ "description": "Gioco di lavanderia industriale: dalla biancheria sporca di hotel, ristoranti, aziende e palestre alla consegna.",
  "lang": "it",
  "start_url": "./index.html",
  "scope": "./",

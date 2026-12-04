@@ -1,11 +1,13 @@
 # Lavanderia Tycoon
 
-Gioco di lavanderia industriale per smartphone e computer. I furgoni ritirano la biancheria sporca da hotel e ristoranti. Tu la smisti per tipologia, la lavi, la asciughi, la stiri sulla linea giusta, la imbusti e la carichi sul furgone per incassare. Con i guadagni sblocchi macchinari, addetti automatici, nuovi clienti e dieci sedi: Borgo Lavanda, Riviera Azzurra, Città d'Arte, Alpi Innevate, Metropoli, Isola Tropicale, Porto di Mare, Oasi nel Deserto, Valle dei Vigneti e Capitale Reale.
+Gioco di lavanderia industriale per smartphone e computer. I furgoni ritirano la biancheria sporca da hotel, ristoranti, ospedali, terme, aziende e palestre. Tu la smisti per tipologia, la lavi, la asciughi, la stiri sulla linea giusta, la imbusti e la carichi sul furgone per incassare. Con i guadagni sblocchi macchinari, addetti automatici, nuovi clienti e dieci sedi: Borgo Lavanda, Riviera Azzurra, Città d'Arte, Alpi Innevate, Metropoli, Isola Tropicale, Porto di Mare, Oasi nel Deserto, Valle dei Vigneti e Capitale Reale.
 
 Cosa c'è nel gioco:
 
 - dieci sedi, ognuna con il suo aspetto, musica, pavimento ed esterni animati, e un ciclo giorno/notte; le ultime quattro sono più grandi, con più clienti e clienti grandi (grand hotel, ospedali, terme), capannone più largo, più linee e più ornamenti
-- più clienti hai, più gente, turisti e traffico passano per strada
+- ogni cliente manda la biancheria che userebbe davvero: hotel lenzuola, federe e spugne; ristoranti tovaglie e tovaglioli; ospedali lenzuola, federe e camici; terme spugne e lenzuola; aziende le divise da lavoro; palestre gli asciugamani
+- le divise hanno un carrello tutto loro e il Tunnel a vapore, dove passano appese alle grucce; compaiono nelle sedi con aziende od ospedali (dalle Alpi in poi), dove i carrelli diventano sei e le linee quattro
+- più clienti hai, più gente, turisti e traffico passano per strada; vicino alle aziende passano operai col caschetto, vicino alle palestre sportivi con la borsa
 - uffici: Amministrazione (il suo livello decide fin dove si possono potenziare i macchinari), Officina (manutentori e ricambi), Risorse umane (addetti più veloci e capaci), Ufficio commerciale (incassa da solo, di più con gli arredi); si potenziano fino al livello 5 e si arredano
 - guasti legati all'usura: a volte si ripara subito, a volte serve un ricambio che arriva dopo un po' (o subito pagando l'espresso); i manutentori riparano e fanno la manutenzione preventiva
 - addetti automatici, potenziamenti che cambiano anche l'aspetto dei macchinari, deposito per posare la roba
